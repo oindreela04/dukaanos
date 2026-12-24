@@ -19,6 +19,7 @@ import { api } from "../lib/api";
 import { formatINR } from "../lib/format";
 import { useAuth } from "../context/AuthContext";
 import { Badge, Button, Card, PageHeader } from "../components/UI";
+import { RangoliOrnament, VoiceOrb3D } from "../components/Desi3D";
 import type { VoiceConfirmation, VoiceToolOutcome, VoiceTurnResponse } from "../types";
 
 interface ChatItem {
@@ -358,51 +359,34 @@ export default function VoicePage() {
         </div>
       )}
 
-      {/* Hero Microphone Control Card */}
-      <Card className="p-6 bg-gradient-to-b from-white to-emerald-50/40 border-emerald-200/70">
-        <div className="flex flex-col items-center text-center">
-          <div className="relative flex items-center justify-center my-2">
-            {recording && (
-              <motion.span
-                animate={{ scale: [1, 1.35 + level / 160, 1], opacity: [0.45, 0.12, 0.45] }}
-                transition={{ repeat: Infinity, duration: 1.2 }}
-                className="absolute w-28 h-28 rounded-full bg-emerald-400"
-              />
-            )}
-            <button
-              type="button"
-              disabled={processing}
-              onClick={recording ? stopRecording : startRecording}
-              className={`relative z-10 w-24 h-24 rounded-full flex items-center justify-center text-white shadow-xl transition-all active:scale-95 cursor-pointer disabled:opacity-60 ${
-                recording
-                  ? "bg-rose-600 shadow-rose-600/35 hover:bg-rose-700"
-                  : "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-600/35 hover:from-emerald-600 hover:to-teal-700"
-              }`}
-              aria-label={recording ? "Stop recording" : "Start recording"}
-            >
-              {processing ? (
-                <Loader2 className="w-9 h-9 animate-spin" />
-              ) : recording ? (
-                <Square className="w-8 h-8 fill-white" />
-              ) : (
-                <Mic className="w-10 h-10" />
-              )}
-            </button>
-          </div>
+      {/* Hero 3D Audio-Reactive Desi Mandala Voice Stage */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B132B] via-[#132042] to-[#0A352E] text-white p-6 sm:p-8 shadow-xl border border-amber-400/25">
+        <div className="absolute top-0 inset-x-0 h-1 toran-bar" />
+        <div className="absolute -left-20 -bottom-20 text-emerald-400/10">
+          <RangoliOrnament className="w-72 h-72 animate-slow-spin" />
+        </div>
+        <div className="relative z-10 flex flex-col items-center text-center">
+          <VoiceOrb3D
+            size="lg"
+            recording={recording}
+            processing={processing}
+            level={level}
+            onClick={recording ? stopRecording : startRecording}
+          />
 
-          <p className="text-sm font-semibold text-slate-900 mt-3">
+          <p className="text-base font-bold text-white mt-3">
             {processing
-              ? "Listening, understanding & checking your shop ledger…"
+              ? "শুনছি ও হিসাব করছি… Listening & updating your Bahi-Khata…"
               : recording
-              ? `Recording… ${recSeconds}s / 30s (Tap to stop)`
-              : "Tap the microphone & speak naturally"}
+              ? `Recording… ${recSeconds}s / 30s (Tap orb to stop)`
+              : "Tap the 3D Orb & speak in বাংলা, हिन्दी, or English"}
           </p>
 
           {recording && (
-            <div className="w-48 h-2 bg-slate-200 rounded-full overflow-hidden mt-2">
+            <div className="w-56 h-2 bg-white/15 rounded-full overflow-hidden mt-2.5">
               <div
-                className="h-full bg-emerald-500 transition-all duration-75"
-                style={{ width: `${Math.max(8, level)}%` }}
+                className="h-full toran-bar transition-all duration-75"
+                style={{ width: `${Math.max(10, level)}%` }}
               />
             </div>
           )}
@@ -410,18 +394,20 @@ export default function VoicePage() {
           {/* Tappable Example Chips */}
           <div className="flex flex-wrap justify-center gap-2 mt-5 max-w-2xl">
             {EXAMPLES.map((ex) => (
-              <button
+              <motion.button
                 key={ex.label}
                 type="button"
+                whileHover={{ y: -2, scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => setInputText(ex.text)}
-                className="text-xs px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-emerald-400 hover:text-emerald-800 hover:bg-emerald-50/50 transition cursor-pointer"
+                className="text-xs px-3.5 py-1.5 rounded-full bg-white/10 border border-amber-300/25 text-amber-100 hover:bg-amber-400/20 hover:border-amber-300/60 hover:text-white transition cursor-pointer backdrop-blur-xs"
               >
                 {ex.label}
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
-      </Card>
+      </div>
 
       {errorBanner && (
         <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 flex items-center justify-between gap-3 text-sm text-rose-800">

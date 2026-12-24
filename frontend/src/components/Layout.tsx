@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { ScrollProgressBar } from "./Desi3D";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -38,7 +39,7 @@ export default function Layout() {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
-    const lenis = new Lenis({ duration: 0.9, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+    const lenis = new Lenis({ duration: 1.05, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
     let rafId = 0;
     const raf = (time: number) => {
       lenis.raf(time);
@@ -57,15 +58,23 @@ export default function Layout() {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex bg-[#FAF8F3] text-slate-900">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0F172A] text-slate-200 border-r border-slate-800 no-print">
+    <div className="min-h-screen flex desi-canvas text-[#0B132B]">
+      <ScrollProgressBar />
+
+      {/* Desktop Sidebar — Peacock Indigo with Saffron-Haldi-Emerald Toran Top Accent */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0B132B] text-slate-200 border-r border-amber-500/20 shadow-2xl no-print">
+        <div className="h-1.5 w-full toran-bar" />
         <div className="px-5 py-5 flex items-center gap-3 border-b border-slate-800/80">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-orange-500/25">
             <Store className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <p className="font-bold text-white tracking-tight leading-tight">DukaanOS</p>
+            <p className="font-bold text-white tracking-tight leading-tight flex items-center gap-1.5">
+              DukaanOS
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300">
+                भारत
+              </span>
+            </p>
             <p className="text-[11px] text-emerald-300/90 truncate">{shop?.name || "Your Shop"}</p>
           </div>
         </div>

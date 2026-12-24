@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Mic, ShieldCheck, Store, TrendingUp } from "lucide-react";
+import { Mic, ShieldCheck, Sparkles, Store, TrendingUp } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { Button, inputCls, labelCls } from "../components/UI";
+import { RangoliOrnament, Tilt3DCard } from "../components/Desi3D";
 import type { Lang } from "../types";
 
 export default function AuthPage() {
@@ -47,19 +48,27 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-[#FAF8F3]">
-      {/* Left Brand Panel */}
-      <div className="hidden lg:flex flex-col justify-between bg-[#0F172A] text-white p-12 relative overflow-hidden">
-        <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
-        <div className="absolute -left-24 -bottom-24 w-96 h-96 rounded-full bg-teal-500/10 blur-3xl pointer-events-none" />
+    <div className="min-h-screen grid lg:grid-cols-2 desi-canvas">
+      {/* Left Brand Panel — Indian Kirana 3D Interactive Showcase */}
+      <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-[#0B132B] via-[#131F40] to-[#0A2E2A] text-white p-12 relative overflow-hidden">
+        <div className="absolute top-0 inset-x-0 h-1.5 toran-bar" />
+        <div className="absolute -right-24 -top-24 text-amber-400/20">
+          <RangoliOrnament className="w-[420px] h-[420px] animate-slow-spin" />
+        </div>
+        <div className="absolute -left-24 -bottom-24 w-96 h-96 rounded-full bg-orange-500/15 blur-3xl pointer-events-none" />
 
         <div className="flex items-center gap-3 relative z-10">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/30">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-orange-500/30">
             <Store className="w-6 h-6 text-white" />
           </div>
           <div>
-            <p className="text-xl font-bold tracking-tight">DukaanOS</p>
-            <p className="text-xs text-emerald-300">Powered by Sarvam AI</p>
+            <p className="text-xl font-bold tracking-tight flex items-center gap-2">
+              DukaanOS
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                डिजिटल बही-खाता
+              </span>
+            </p>
+            <p className="text-xs text-emerald-300">Powered by Sarvam AI · বাংলা · हिन्दी · English</p>
           </div>
         </div>
 
@@ -67,22 +76,48 @@ export default function AuthPage() {
           <h1 className="text-4xl font-extrabold tracking-tight leading-tight">
             Your entire shop.
             <br />
-            <span className="text-emerald-400">One conversation away.</span>
+            <span className="bg-gradient-to-r from-amber-300 via-orange-300 to-emerald-300 bg-clip-text text-transparent">
+              One conversation away.
+            </span>
           </h1>
-          <p className="text-slate-300 text-base leading-relaxed">
-            Record sales, track customer udhaar, manage inventory, and inspect daily profits just by speaking naturally
-            in <strong className="text-white">বাংলা</strong>, <strong className="text-white">हिन्दी</strong>, or{" "}
-            <strong className="text-white">English</strong>.
-          </p>
 
-          <div className="space-y-3 pt-2">
+          {/* Interactive 3D Floating Voice Bill Card */}
+          <Tilt3DCard maxTilt={10} className="!bg-white/10 !border-amber-300/25 backdrop-blur-md p-4 text-white">
+            <div className="flex items-center justify-between text-xs text-amber-200 mb-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" /> Live Voice Bahi-Khata
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px]">
+                Hover to tilt 3D
+              </span>
+            </div>
+            <p className="text-sm font-medium text-white leading-snug">
+              &ldquo;আজ রাহুলকে ৫০০ টাকার মাল বিক্রি করেছি। সে ২০০ টাকা দিয়েছে।&rdquo;
+            </p>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-white/10 py-2">
+                <p className="text-[10px] text-slate-300">Sale</p>
+                <p className="text-sm font-bold text-white">₹500</p>
+              </div>
+              <div className="rounded-xl bg-emerald-500/20 py-2">
+                <p className="text-[10px] text-emerald-200">Paid</p>
+                <p className="text-sm font-bold text-emerald-300">₹200</p>
+              </div>
+              <div className="rounded-xl bg-orange-500/25 py-2">
+                <p className="text-[10px] text-amber-200">Udhaar</p>
+                <p className="text-sm font-bold text-amber-300">₹300</p>
+              </div>
+            </div>
+          </Tilt3DCard>
+
+          <div className="space-y-2.5 pt-1">
             {[
-              { icon: Mic, text: "Voice-first billing & udhaar with Sarvam Saaras + Bulbul" },
+              { icon: Mic, text: "Speak naturally in বাংলা, हिन्दी, or English (Saaras + Bulbul)" },
               { icon: TrendingUp, text: "Real-time revenue, cash received & estimated gross profit" },
-              { icon: ShieldCheck, text: "Exact decimal accounting with isolated shop data" },
+              { icon: ShieldCheck, text: "Decimal-exact accounting with isolated shop ledger" },
             ].map((f, i) => (
               <div key={i} className="flex items-center gap-3 text-sm text-slate-200">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
                   <f.icon className="w-4 h-4" />
                 </div>
                 <span>{f.text}</span>
@@ -91,8 +126,8 @@ export default function AuthPage() {
           </div>
         </div>
 
-        <p className="text-xs text-slate-500 relative z-10">
-          Built for India&apos;s kirana stores &amp; small retailers.
+        <p className="text-xs text-slate-400 relative z-10">
+          Made with ❤️ for India&apos;s kirana dukaan owners &amp; small retailers.
         </p>
       </div>
 

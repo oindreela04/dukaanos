@@ -155,7 +155,7 @@ export default function LedgerPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Udhaar Ledger"
+        title="Udhaar Ledger · খাতা / बही-खाता"
         subtitle="Track customer credit balances, record partial/full repayments, and prepare approved payment reminders."
         right={
           <Button
@@ -171,9 +171,9 @@ export default function LedgerPage() {
 
       {/* Summary & Search */}
       <div className="grid sm:grid-cols-3 gap-4">
-        <Card className="p-4 bg-[#0F172A] text-white border-0">
-          <p className="text-xs text-slate-400">Total Outstanding Udhaar</p>
-          <p className="text-2xl font-bold text-amber-300 mt-1">
+        <Card className="p-4 bg-gradient-to-br from-[#0B132B] to-[#1E293B] text-white border-0 border-t-4 border-t-orange-500 shadow-lg">
+          <p className="text-xs text-amber-200/90 font-medium">Total Outstanding Udhaar · মোট বাকি</p>
+          <p className="text-2xl font-extrabold text-amber-300 mt-1">
             {formatINR((totalOutstandingPaise / 100).toFixed(2))}
           </p>
         </Card>

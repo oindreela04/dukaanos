@@ -22,15 +22,19 @@ import {
 } from "recharts";
 import { api } from "../lib/api";
 import { formatDateTime, formatINR } from "../lib/format";
+import { useAuth } from "../context/AuthContext";
 import { Badge, Button, Card, EmptyState, PageHeader } from "../components/UI";
+import { getDesiGreeting, RangoliOrnament, ScrollReveal, Tilt3DCard, VoiceOrb3D } from "../components/Desi3D";
 import type { Dashboard, TrendPoint } from "../types";
 
 export default function DashboardPage() {
+  const { shop, user } = useAuth();
   const [dash, setDash] = useState<Dashboard | null>(null);
   const [trends, setTrends] = useState<TrendPoint[]>([]);
   const [days, setDays] = useState<7 | 30>(7);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const greet = getDesiGreeting();
 
   useEffect(() => {
     setLoading(true);
@@ -54,8 +58,8 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Shop Overview"
-        subtitle="Real-time numbers from your shop database — revenue, cash received, credit, and stock."
+        title={`${greet.bn} / ${greet.hi}, ${user?.name?.split(" ")[0] || "Shopkeeper"}!`}
+        subtitle={`${shop?.name || "Your Shop"} · Live digital Bahi-Khata & AI command center`}
         right={
           <div className="flex gap-2">
             <Link to="/sales">
@@ -64,7 +68,7 @@ export default function DashboardPage() {
               </Button>
             </Link>
             <Link to="/voice">
-              <Button size="sm">
+              <Button size="sm" className="!bg-gradient-to-r from-orange-600 to-emerald-600 hover:from-orange-700 hover:to-emerald-700">
                 <Mic className="w-4 h-4" /> Talk to DukaanOS
               </Button>
             </Link>
@@ -72,28 +76,43 @@ export default function DashboardPage() {
         }
       />
 
-      {/* Voice Assistant Hero Banner */}
-      <Card className="p-5 sm:p-6 bg-gradient-to-r from-[#0F172A] via-[#132238] to-[#0B3B33] text-white border-0 shadow-lg">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              বাংলা · हिन्दी · English Voice AI
-            </div>
-            <h2 className="text-lg sm:text-xl font-bold">
-              Speak to record sales, udhaar, expenses, or check profit
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300">
-              Try saying: &ldquo;আজ রাহুলকে ৫০০ টাকার মাল বিক্রি করেছি। সে ২০০ টাকা দিয়েছে।&rdquo;
-            </p>
+      {/* Interactive 3D Desi Voice Assistant Hero Banner */}
+      <ScrollReveal>
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B132B] via-[#172554] to-[#0A3A32] text-white p-6 sm:p-7 shadow-xl shadow-slate-900/15 border border-amber-400/20">
+          <div className="absolute top-0 inset-x-0 h-1 toran-bar" />
+          <div className="absolute -right-14 -top-14 text-amber-400/20">
+            <RangoliOrnament className="w-64 h-64 animate-slow-spin" />
           </div>
-          <Link to="/voice" className="shrink-0">
-            <Button size="lg" className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold">
-              <Mic className="w-5 h-5" /> Open Voice Assistant
-            </Button>
-          </Link>
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                বাংলা · हिन्दी · English · Sarvam Voice AI
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                Bolo aur hisaab pakka —{" "}
+                <span className="text-amber-300">one conversation away.</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Try saying: <span className="text-white font-medium">&ldquo;আজ রাহুলকে ৫০০ টাকার মাল বিক্রি করেছি। সে ২০০ টাকা দিয়েছে।&rdquo;</span>
+              </p>
+              <div className="pt-1">
+                <Link to="/voice">
+                  <Button
+                    size="md"
+                    className="!bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 !text-slate-950 font-bold hover:brightness-105 shadow-lg shadow-amber-500/25"
+                  >
+                    <Mic className="w-4 h-4" /> Launch 3D Voice Assistant
+                  </Button>
+                </Link>
+              </div>
+            </div>
+            <Link to="/voice" className="self-center sm:self-auto shrink-0" aria-label="Open Voice Assistant">
+              <VoiceOrb3D size="sm" />
+            </Link>
+          </div>
         </div>
-      </Card>
+      </ScrollReveal>
 
       {error && (
         <div className="rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-700">{error}</div>
@@ -329,16 +348,16 @@ function KpiCard({
     slate: "bg-slate-100 text-slate-700",
   };
   const body = (
-    <Card hover={Boolean(to)} className="p-4 sm:p-5 h-full">
+    <Tilt3DCard maxTilt={7} className="p-4 sm:p-5 h-full">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-medium text-slate-500">{label}</p>
+        <p className="text-xs font-semibold text-slate-500">{label}</p>
         <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${colors[tone]}`}>
           {icon}
         </div>
       </div>
-      <p className="text-xl sm:text-2xl font-bold text-slate-900 mt-2 tracking-tight">{value}</p>
+      <p className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">{value}</p>
       <p className="text-[11px] text-slate-500 mt-1 leading-snug">{sub}</p>
-    </Card>
+    </Tilt3DCard>
   );
   return to ? <Link to={to}>{body}</Link> : body;
 }
