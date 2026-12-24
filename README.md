@@ -23,7 +23,7 @@
 > **👉 https://dukaanos.oindreelas.workers.dev**
 
 ## 🎬 Demo Video
-> 🔗 **Demo Video Link:** `https://youtu.be/YOUR_DEMO_VIDEO_ID`
+> 🔗 **Demo Video Link:** 'https://youtu.be/CyxHUhW_NI4'
 
 
 ## 💡 The Problem & Our Solution
