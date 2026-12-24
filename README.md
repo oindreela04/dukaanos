@@ -9,6 +9,7 @@
 [![Live App](https://img.shields.io/badge/Live%20App-dukaanos.oindreelas.workers.dev-059669?style=for-the-badge&logo=cloudflare&logoColor=white)](https://dukaanos.oindreelas.workers.dev)
 [![Sarvam AI](https://img.shields.io/badge/Powered%20by-Sarvam%20AI-EA580C?style=for-the-badge)](https://www.sarvam.ai)
 [![Tests](https://img.shields.io/badge/Backend%20Tests-110%20Passed-0D9488?style=for-the-badge&logo=pytest&logoColor=white)](#testing)
+[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 [![Stack](https://img.shields.io/badge/React%2019%20%2B%20FastAPI%20%2B%20PostgreSQL-0B132B?style=for-the-badge)](#architecture)
 
 **Speak naturally in বাংলা (Bengali) · हिन्दी (Hindi) · English**
@@ -201,6 +202,12 @@ dukaanos/
 │   └── verify_live_deployment.py
 └── docs/                     # API_CONTRACT.md, CLOUDFLARE_DEPLOY.md, voice_engine/
 ```
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License** — see the [`LICENSE`](LICENSE) file for details.
 
 ---
 
