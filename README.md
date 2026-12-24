@@ -24,7 +24,7 @@
 > **👉 https://dukaanos.oindreelas.workers.dev**
 
 ## 🎬 Demo Video
-> 🔗 **Demo Video Link:** 'https://youtu.be/CyxHUhW_NI4'
+> 🔗 **Demo Video Link:** https://youtu.be/CyxHUhW_NI4
 
 
 ## 💡 The Problem & Our Solution
