@@ -1,144 +1,226 @@
-"""Voice assistant routes (audio/text turn, confirmation, conversation history, TTS)."""
+"""Authenticated /api/v1 voice endpoints powered by the embedded DukaanOS Voice Intelligence Engine.
+
+Every endpoint enforces DukaanOS Bearer auth (`get_auth`) and binds `shop_id = str(auth.shop.id)` so
+no user can ever read or mutate another shop's conversations or database records.
+"""
+from __future__ import annotations
+
+from typing import Any, Literal
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from pydantic import BaseModel, Field
 
 from ..auth import AuthContext, get_auth
-from ..database import get_db
-from ..models import Conversation
-from ..schemas import TTSRequest, VoiceConfirmRequest, iso
-from ..services import voice_service
-from ..services.sarvam_service import SarvamClient
+from voice_engine.core.errors import DomainError
+from voice_engine.core.pipeline import TurnInput, VoiceAgent
+from voice_engine.schemas import HealthResponse, TurnResponse
+from voice_engine.tools.registry import REGISTRY
 
-router = APIRouter(prefix="/voice", tags=["voice"])
-
-
-def get_sarvam(request: Request) -> SarvamClient:
-    return request.app.state.sarvam
+router = APIRouter(prefix="/v1", tags=["dukaan-voice"])
 
 
-@router.post("/turn")
+class AuthedTextTurnRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2000)
+    conversation_id: str | None = Field(default=None, max_length=64)
+    request_id: str | None = Field(default=None, max_length=128)
+    language_hint: str | None = Field(default=None, max_length=16)
+    speak: bool = True
+
+
+class AuthedConfirmRequest(BaseModel):
+    conversation_id: str = Field(..., min_length=1, max_length=64)
+    confirmation_id: str = Field(..., min_length=1, max_length=64)
+    decision: Literal["confirm", "cancel"]
+    speak: bool = True
+
+
+def get_voice_agent(request: Request) -> VoiceAgent:
+    agent = getattr(request.app.state, "voice_agent", None)
+    if agent is None:
+        raise HTTPException(status_code=503, detail={"code": "VOICE_NOT_INITIALIZED", "message": "Voice engine not ready."})
+    return agent
+
+
+def _domain_http_error(exc: DomainError) -> HTTPException:
+    status = 404 if exc.code in {"CONVERSATION_NOT_FOUND"} else 409
+    return HTTPException(status_code=status, detail={"code": exc.code, "message": exc.message})
+
+
+@router.get("/health", response_model=HealthResponse)
+async def voice_health(agent: VoiceAgent = Depends(get_voice_agent)) -> HealthResponse:
+    s = agent.settings
+    return HealthResponse(
+        status="ok",
+        version=s.version,
+        sarvam_configured=s.sarvam_configured,
+        models={"stt": s.stt_model, "llm": s.llm_model, "tts": s.tts_model},
+        timezone=s.timezone,
+    )
+
+
+@router.post("/voice/turn", response_model=TurnResponse)
 async def voice_turn(
-    client_request_id: str = Form(...),
-    conversation_id: int | None = Form(default=None),
-    language: str = Form(default="auto"),
-    speak: bool = Form(default=True),
-    text: str | None = Form(default=None),
-    audio: UploadFile | None = File(default=None),
+    audio: UploadFile | None = File(None),
+    text: str | None = Form(None),
+    conversation_id: str | None = Form(None),
+    request_id: str | None = Form(None),
+    language_hint: str | None = Form(None),
+    speak: bool = Form(True),
     auth: AuthContext = Depends(get_auth),
-    db: Session = Depends(get_db),
-    sarvam: SarvamClient = Depends(get_sarvam),
-):
-    audio_bytes = None
-    filename = "recording.webm"
-    content_type = "audio/webm"
+    agent: VoiceAgent = Depends(get_voice_agent),
+) -> TurnResponse:
+    audio_bytes: bytes | None = None
+    audio_name = "audio.webm"
+    audio_type = "audio/webm"
     if audio is not None:
         audio_bytes = await audio.read()
-        filename = audio.filename or "recording.webm"
-        content_type = audio.content_type or "audio/webm"
-    return await voice_service.process_turn(
-        db,
-        sarvam,
-        shop=auth.shop,
-        user=auth.user,
-        client_request_id=client_request_id,
+        audio_name = audio.filename or audio_name
+        audio_type = audio.content_type or audio_type
+        if len(audio_bytes) == 0:
+            raise HTTPException(status_code=422, detail={"code": "EMPTY_AUDIO", "message": "The audio file is empty."})
+        if len(audio_bytes) > agent.settings.max_audio_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail={
+                    "code": "AUDIO_TOO_LARGE",
+                    "message": f"Audio exceeds {agent.settings.max_audio_bytes} bytes. Send a clip of 30 seconds or less.",
+                },
+            )
+    if audio_bytes is None and not (text and text.strip()):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "EMPTY_INPUT", "message": "Send an audio file, a text field, or both."},
+        )
+
+    inp = TurnInput(
+        shop_id=str(auth.shop.id),
+        shop_name=auth.shop.name,
         conversation_id=conversation_id,
-        language=language,
-        speak=speak,
         text=text,
-        audio_bytes=audio_bytes,
-        audio_filename=filename,
-        audio_content_type=content_type,
+        audio=audio_bytes,
+        audio_filename=audio_name,
+        audio_content_type=audio_type,
+        request_id=request_id,
+        language_hint=language_hint or auth.shop.preferred_language,
+        speak=speak,
     )
+    try:
+        return await agent.handle_turn(inp)
+    except DomainError as exc:
+        raise _domain_http_error(exc) from exc
 
 
-@router.post("/confirm")
-async def voice_confirm(
-    body: VoiceConfirmRequest,
+@router.post("/text/turn", response_model=TurnResponse)
+async def text_turn(
+    body: AuthedTextTurnRequest,
     auth: AuthContext = Depends(get_auth),
-    db: Session = Depends(get_db),
-    sarvam: SarvamClient = Depends(get_sarvam),
-):
-    return await voice_service.confirm_pending(
-        db,
-        sarvam,
-        shop=auth.shop,
-        user=auth.user,
+    agent: VoiceAgent = Depends(get_voice_agent),
+) -> TurnResponse:
+    inp = TurnInput(
+        shop_id=str(auth.shop.id),
+        shop_name=auth.shop.name,
         conversation_id=body.conversation_id,
-        decision=body.decision,
-        client_request_id=body.client_request_id,
+        text=body.text,
+        request_id=body.request_id,
+        language_hint=body.language_hint or auth.shop.preferred_language,
         speak=body.speak,
     )
+    try:
+        return await agent.handle_turn(inp)
+    except DomainError as exc:
+        raise _domain_http_error(exc) from exc
 
 
-@router.get("/conversations")
-def list_conversations(auth: AuthContext = Depends(get_auth), db: Session = Depends(get_db)):
-    convs = db.scalars(
-        select(Conversation)
-        .options(selectinload(Conversation.messages))
-        .where(Conversation.shop_id == auth.shop.id)
-        .order_by(Conversation.updated_at.desc())
-        .limit(30)
-    ).all()
-    return [
-        {
-            "id": c.id,
-            "language": c.language,
-            "created_at": iso(c.created_at),
-            "updated_at": iso(c.updated_at),
-            "last_message": c.messages[-1].text if c.messages else None,
-        }
-        for c in convs
-    ]
+@router.post("/confirm", response_model=TurnResponse)
+async def confirm(
+    body: AuthedConfirmRequest,
+    auth: AuthContext = Depends(get_auth),
+    agent: VoiceAgent = Depends(get_voice_agent),
+) -> TurnResponse:
+    try:
+        return await agent.confirm(
+            shop_id=str(auth.shop.id),
+            conversation_id=body.conversation_id,
+            confirmation_id=body.confirmation_id,
+            decision=body.decision,
+            speak=body.speak,
+        )
+    except DomainError as exc:
+        raise _domain_http_error(exc) from exc
 
 
 @router.get("/conversations/{conversation_id}")
-def get_conversation(conversation_id: int, auth: AuthContext = Depends(get_auth), db: Session = Depends(get_db)):
-    conv = db.scalar(
-        select(Conversation)
-        .options(selectinload(Conversation.messages))
-        .where(Conversation.id == conversation_id, Conversation.shop_id == auth.shop.id)
-    )
-    if not conv:
-        raise HTTPException(status_code=404, detail="Conversation not found")
-    pa = voice_service._check_pending_active(conv)
-    return {
-        "id": conv.id,
-        "language": conv.language,
-        "pending_action": (
-            {
-                "intent": pa["intent"],
-                "summary": pa["summary"],
-                "reasons": pa["reasons"],
-                "expires_at": pa["expires_at"],
-            }
-            if pa
-            else None
-        ),
-        "messages": [
-            {
-                "id": m.id,
-                "role": m.role,
-                "text": m.text,
-                "language": m.language,
-                "intent": m.intent,
-                "status": m.status,
-                "result": (m.result or {}).get("result") if isinstance(m.result, dict) else None,
-                "created_at": iso(m.created_at),
-            }
-            for m in conv.messages
-        ],
-    }
-
-
-@router.post("/tts")
-async def tts_endpoint(
-    body: TTSRequest,
+async def get_conversation(
+    conversation_id: str,
     auth: AuthContext = Depends(get_auth),
-    db: Session = Depends(get_db),
-    sarvam: SarvamClient = Depends(get_sarvam),
-):
-    audio_b64, _, err = await voice_service.synthesize_with_cache(db, sarvam, body.text, body.language)
-    if err or not audio_b64:
-        raise HTTPException(status_code=503, detail=err or "TTS unavailable")
-    return {"audio_base64": audio_b64, "mime": "audio/wav"}
+    agent: VoiceAgent = Depends(get_voice_agent),
+) -> dict[str, Any]:
+    snapshot = agent.conversation_snapshot(conversation_id)
+    if snapshot is None or snapshot.get("shop_id") != str(auth.shop.id):
+        raise HTTPException(status_code=404, detail={"code": "CONVERSATION_NOT_FOUND", "message": "Conversation not found."})
+    return snapshot
+
+
+@router.delete("/conversations/{conversation_id}")
+async def delete_conversation(
+    conversation_id: str,
+    auth: AuthContext = Depends(get_auth),
+    agent: VoiceAgent = Depends(get_voice_agent),
+) -> dict[str, Any]:
+    snapshot = agent.conversation_snapshot(conversation_id)
+    if snapshot is None or snapshot.get("shop_id") != str(auth.shop.id):
+        raise HTTPException(status_code=404, detail={"code": "CONVERSATION_NOT_FOUND", "message": "Conversation not found."})
+    return {"deleted": agent.delete_conversation(conversation_id), "conversation_id": conversation_id}
+
+
+@router.get("/tools")
+async def list_tools(auth: AuthContext = Depends(get_auth)) -> dict[str, Any]:
+    return {"count": len(REGISTRY), "tools": [spec.to_public_dict() for spec in REGISTRY.values()]}
+
+
+transcribe_router = APIRouter(prefix="/voice", tags=["dukaan-voice"])
+
+
+@transcribe_router.post("/transcribe")
+async def transcribe_audio(
+    audio: UploadFile = File(...),
+    language_code: str = Form("unknown"),
+    auth: AuthContext = Depends(get_auth),
+    agent: VoiceAgent = Depends(get_voice_agent),
+) -> dict[str, Any]:
+    """Direct Sarvam Speech-to-Text endpoint (POST https://api.sarvam.ai/speech-to-text, model saaras:v4)."""
+    from voice_engine.core.errors import SarvamError
+
+    if not agent.settings.sarvam_configured:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "SARVAM_NOT_CONFIGURED",
+                "message": "SARVAM_API_KEY is not configured on the backend server.",
+            },
+        )
+    audio_bytes = await audio.read()
+    if len(audio_bytes) == 0:
+        raise HTTPException(status_code=422, detail={"code": "EMPTY_AUDIO", "message": "The audio file is empty."})
+    if len(audio_bytes) > agent.settings.max_audio_bytes:
+        raise HTTPException(status_code=413, detail={"code": "AUDIO_TOO_LARGE", "message": "Audio exceeds maximum size."})
+
+    try:
+        res = await agent.sarvam.transcribe(
+            audio_bytes,
+            filename=audio.filename or "audio.webm",
+            content_type=audio.content_type or "audio/webm",
+            language_code=language_code or "unknown",
+        )
+    except SarvamError as exc:
+        raise HTTPException(
+            status_code=502 if exc.retryable else 400,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
+
+    return {
+        "transcript": res.transcript,
+        "language_code": res.language_code,
+        "language_probability": res.language_probability,
+        "model": agent.settings.stt_model,
+    }

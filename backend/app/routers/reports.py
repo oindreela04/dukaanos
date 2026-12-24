@@ -80,3 +80,12 @@ def products_perf(
     db: Session = Depends(get_db),
 ):
     return bt.product_performance(db, auth.shop.id, date_from=date_from, date_to=date_to, limit=limit)
+
+
+@router.get("/audit-logs")
+def audit_logs(
+    limit: int = Query(default=50, ge=1, le=200),
+    auth: AuthContext = Depends(get_auth),
+    db: Session = Depends(get_db),
+):
+    return bt.list_audit_logs(db, auth.shop.id, limit=limit)

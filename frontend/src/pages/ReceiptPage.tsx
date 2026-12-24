@@ -77,6 +77,18 @@ export default function ReceiptPage() {
         </table>
 
         <div className="border-t border-dashed border-slate-300 pt-3 space-y-1.5 text-sm">
+          {sale.discount && Number(sale.discount) > 0 && (
+            <>
+              <div className="flex justify-between text-slate-600 text-xs">
+                <span>Subtotal</span>
+                <span>{formatINR(sale.subtotal || sale.total)}</span>
+              </div>
+              <div className="flex justify-between text-emerald-700 text-xs">
+                <span>Discount</span>
+                <span>-{formatINR(sale.discount)}</span>
+              </div>
+            </>
+          )}
           <div className="flex justify-between font-bold text-slate-900 text-base">
             <span>Total</span>
             <span>{formatINR(sale.total)}</span>

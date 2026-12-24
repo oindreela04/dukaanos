@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..config import get_settings
 from ..models import (
+    AuditLog,
     Customer,
     Expense,
     InventoryMovement,
@@ -520,6 +521,10 @@ def update_stock(
     except MoneyError as e:
         raise BusinessError(str(e), 400) from e
 
+    if new_stock < 0:
+        raise BusinessError(
+            f"Stock cannot go below zero (current: {milli_to_str(p.stock_milli)} {p.unit})", 400
+        )
     p.stock_milli = new_stock
     db.add(
         InventoryMovement(
@@ -529,6 +534,15 @@ def update_stock(
             stock_after_milli=new_stock,
             reason="restock" if change_type == "restock" else "adjustment",
             note=(note or "").strip() or None,
+        )
+    )
+    db.add(
+        AuditLog(
+            shop_id=shop_id,
+            action="stock_updated",
+            entity_type="product",
+            entity_id=str(p.id),
+            summary=f"{p.name}: {change_type} ({milli_to_str(delta)} -> {milli_to_str(new_stock)} {p.unit})",
         )
     )
     db.commit()
@@ -600,11 +614,14 @@ def list_inventory_movements(db: Session, shop_id: int, product_id: int | None =
 # SALES & PAYMENTS
 # ===========================================================================
 def serialize_sale(s: Sale, *, include_items: bool = False, customer_outstanding: int | None = None) -> dict:
+    disc = int(s.discount_paise or 0)
     d = {
         "id": s.id,
         "invoice_no": s.invoice_no,
         "customer_id": s.customer_id,
         "customer_name": s.customer.name if s.customer else None,
+        "subtotal": paise_to_str(s.total_paise + disc),
+        "discount": paise_to_str(disc),
         "total": paise_to_str(s.total_paise),
         "amount_paid": paise_to_str(s.paid_at_sale_paise),
         "due": paise_to_str(s.total_paise - s.paid_at_sale_paise),
@@ -640,6 +657,7 @@ def create_sale(
     customer_id: int | None = None,
     customer_name: str | None = None,
     customer_alias: str | None = None,
+    discount="0",
     amount_paid=None,
     payment_method: str = "cash",
     note: str | None = None,
@@ -685,7 +703,7 @@ def create_sale(
 
     # Validate & price line items deterministically
     prepared_items = []
-    total_paise = 0
+    subtotal_paise = 0
     for it in items_in:
         prod: Product | None = None
         if it.get("product_id") is not None:
@@ -717,7 +735,7 @@ def create_sale(
         if lt <= 0:
             raise BusinessError(f"Line total for '{item_name}' must be positive", 400)
 
-        total_paise += lt
+        subtotal_paise += lt
         prepared_items.append({
             "product": prod,
             "item_name": item_name,
@@ -728,6 +746,13 @@ def create_sale(
             "unit_cost_paise": prod.purchase_price_paise if prod else None,
         })
 
+    try:
+        discount_paise = to_paise(discount, allow_zero=True) or 0
+    except MoneyError as e:
+        raise BusinessError(str(e), 400) from e
+    if discount_paise >= subtotal_paise:
+        raise BusinessError("Discount must be less than subtotal", 400)
+    total_paise = subtotal_paise - discount_paise
     if total_paise <= 0:
         raise BusinessError("Sale total must be positive", 400)
 
@@ -749,6 +774,7 @@ def create_sale(
         shop_id=shop_id,
         customer_id=customer.id if customer else None,
         invoice_no=invoice_no,
+        discount_paise=discount_paise,
         total_paise=total_paise,
         paid_at_sale_paise=paid_paise,
         payment_method=payment_method if payment_method in ("cash", "upi", "card", "other") else "cash",
@@ -760,6 +786,15 @@ def create_sale(
     )
     db.add(sale)
     db.flush()
+    db.add(
+        AuditLog(
+            shop_id=shop_id,
+            action="sale_created",
+            entity_type="sale",
+            entity_id=str(sale.id),
+            summary=f"{invoice_no}: ₹{paise_to_str(total_paise)} (paid ₹{paise_to_str(paid_paise)}, disc ₹{paise_to_str(discount_paise)})",
+        )
+    )
 
     for pi in prepared_items:
         prod = pi["product"]
@@ -1385,14 +1420,39 @@ def dashboard_report(db: Session, shop_id: int) -> dict:
         ))
     recents.sort(key=lambda x: x[0], reverse=True)
 
+    total_customers = int(db.scalar(select(func.count(Customer.id)).where(Customer.shop_id == shop_id)) or 0)
+    total_products = int(db.scalar(select(func.count(Product.id)).where(Product.shop_id == shop_id)) or 0)
+
     return {
         "today": today_summary,
         "month": month_summary,
         "total_outstanding": out_rep["total"],
         "customers_with_dues": len(out_rep["customers"]),
+        "total_customers": total_customers,
+        "total_products": total_products,
         "recent_transactions": [r for _, r in recents[:10]],
         "low_stock": get_low_stock_products(db, shop_id)[:8],
     }
+
+
+def list_audit_logs(db: Session, shop_id: int, limit: int = 50) -> list[dict]:
+    rows = db.scalars(
+        select(AuditLog)
+        .where(AuditLog.shop_id == shop_id)
+        .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+        .limit(min(limit, 200))
+    ).all()
+    return [
+        {
+            "id": r.id,
+            "action": r.action,
+            "entity_type": r.entity_type,
+            "entity_id": r.entity_id,
+            "summary": r.summary,
+            "created_at": iso(r.created_at),
+        }
+        for r in rows
+    ]
 
 
 # ===========================================================================

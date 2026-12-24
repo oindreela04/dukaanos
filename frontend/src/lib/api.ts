@@ -1,6 +1,5 @@
 import type {
   AuthResponse,
-  ConversationMessage,
   Customer,
   CustomerDetail,
   DailyReport,
@@ -13,7 +12,6 @@ import type {
   MonthlyReport,
   OutstandingReport,
   Payment,
-  PendingAction,
   Product,
   ProductPerf,
   Receipt,
@@ -24,6 +22,7 @@ import type {
   SystemStatus,
   TrendPoint,
   User,
+  VoiceConversationSnapshot,
   VoiceTurnResponse,
 } from "../types";
 
@@ -125,6 +124,7 @@ export const api = {
       customer_id?: number | null;
       customer_name?: string | null;
       items: { product_id?: number | null; name?: string; quantity: string; unit?: string | null; unit_price?: string }[];
+      discount?: string;
       amount_paid?: string;
       payment_method: string;
       note?: string;
@@ -201,16 +201,21 @@ export const api = {
   markReminderSent: (id: number) => req<Reminder>(`/reminders/${id}/mark-sent`, { method: "POST" }),
   deleteReminder: (id: number) => req<void>(`/reminders/${id}`, { method: "DELETE" }),
 
-  // Voice
-  voiceTurn: (fd: FormData) => req<VoiceTurnResponse>("/voice/turn", { method: "POST", body: fd }),
-  voiceConfirm: (body: {
-    conversation_id: number;
-    decision: "confirm" | "cancel";
-    client_request_id: string;
+  // Voice (embedded Voice Intelligence Engine at /api/v1)
+  voiceTurn: (fd: FormData) => req<VoiceTurnResponse>("/v1/voice/turn", { method: "POST", body: fd }),
+  voiceTextTurn: (body: {
+    text: string;
+    conversation_id?: string | null;
+    request_id?: string | null;
+    language_hint?: string | null;
     speak?: boolean;
-  }) => req<VoiceTurnResponse>("/voice/confirm", { method: "POST", body: JSON.stringify(body) }),
-  getConversation: (id: number) =>
-    req<{ id: number; language: Lang; pending_action: PendingAction | null; messages: ConversationMessage[] }>(
-      `/voice/conversations/${id}`
-    ),
+  }) => req<VoiceTurnResponse>("/v1/text/turn", { method: "POST", body: JSON.stringify(body) }),
+  voiceConfirm: (body: {
+    conversation_id: string;
+    confirmation_id: string;
+    decision: "confirm" | "cancel";
+    speak?: boolean;
+  }) => req<VoiceTurnResponse>("/v1/confirm", { method: "POST", body: JSON.stringify(body) }),
+  getConversation: (id: string) => req<VoiceConversationSnapshot>(`/v1/conversations/${encodeURIComponent(id)}`),
+  deleteConversation: (id: string) => req<{ deleted: boolean }>(`/v1/conversations/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };

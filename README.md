@@ -134,9 +134,12 @@ pytest -v
    - `DATABASE_URL`: your Render PostgreSQL connection string (`postgresql+psycopg://...`; add `psycopg[binary]` to `requirements.txt` when switching to Postgres)
    - `CORS_ORIGINS`: your Vercel frontend URL, e.g. `https://dukaanos.vercel.app`
 
-### Frontend on Vercel
-1. Import the GitHub repo in Vercel and set **Root Directory** to `frontend`.
-2. Framework preset: **Vite** (`npm run build`, output `dist`).
-3. Add environment variable:
-   - `VITE_API_BASE_URL`: your Render backend URL, e.g. `https://dukaanos-api.onrender.com`
-4. Deploy! `frontend/vercel.json` handles SPA client-side routing automatically.
+### Frontend on Vercel or Cloudflare Pages
+- **Vercel**: Import the GitHub repo, set Root Directory to `frontend`, set `VITE_API_BASE_URL` to your Render backend URL, and deploy (`frontend/vercel.json` handles SPA rewrites).
+- **Cloudflare Pages + Edge Proxy**: See [`docs/CLOUDFLARE_DEPLOY.md`](docs/CLOUDFLARE_DEPLOY.md). Includes `frontend/wrangler.toml` and `frontend/functions/api/[[path]].ts` (Cloudflare Pages Function proxying `/api/*` to `BACKEND_API_URL`):
+  ```powershell
+  cd dukaanos\frontend
+  npm run build
+  npx wrangler pages secret put BACKEND_API_URL --project-name dukaanos
+  npx wrangler pages deploy dist --project-name dukaanos
+  ```

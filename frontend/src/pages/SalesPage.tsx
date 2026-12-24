@@ -26,6 +26,7 @@ export default function SalesPage() {
   const [customerId, setCustomerId] = useState<string>("");
   const [customerName, setCustomerName] = useState("");
   const [items, setItems] = useState<DraftItem[]>([{ product_id: null, name: "", quantity: "1", unit: "pcs", unit_price: "" }]);
+  const [discount, setDiscount] = useState("0");
   const [amountPaid, setAmountPaid] = useState("");
   const [paidEdited, setPaidEdited] = useState(false);
   const [method, setMethod] = useState<"cash" | "upi" | "card" | "other">("cash");
@@ -49,11 +50,13 @@ export default function SalesPage() {
   }, []);
 
   // Compute live total using integer paise (never floats)
-  const totalPaise = items.reduce((sum, it) => {
+  const subtotalPaise = items.reduce((sum, it) => {
     const qty = Number(it.quantity) || 0;
     const up = strToPaise(it.unit_price);
     return sum + Math.round(qty * up);
   }, 0);
+  const discountPaise = strToPaise(discount);
+  const totalPaise = Math.max(0, subtotalPaise - discountPaise);
 
   const paidPaise = paidEdited ? strToPaise(amountPaid) : totalPaise;
   const duePaise = Math.max(0, totalPaise - paidPaise);
@@ -63,6 +66,7 @@ export default function SalesPage() {
     setCustomerId("");
     setCustomerName("");
     setItems([{ product_id: null, name: "", quantity: "1", unit: "pcs", unit_price: "" }]);
+    setDiscount("0");
     setAmountPaid("");
     setPaidEdited(false);
     setMethod("cash");
@@ -106,6 +110,7 @@ export default function SalesPage() {
             unit: it.unit,
             unit_price: it.unit_price,
           })),
+          discount: discount || "0",
           amount_paid: paidEdited ? amountPaid || "0" : paiseToMoneyStr(totalPaise),
           payment_method: method,
           note: note.trim() || undefined,
@@ -337,7 +342,18 @@ export default function SalesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className={labelCls}>Discount (₹)</label>
+              <input
+                className={inputCls}
+                type="number"
+                step="0.01"
+                min="0"
+                value={discount}
+                onChange={(e) => setDiscount(e.target.value)}
+              />
+            </div>
             <div>
               <label className={labelCls}>Amount Paid (₹)</label>
               <input

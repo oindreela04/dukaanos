@@ -1,0 +1,8 @@
+name = "dukaanos"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+# Set BACKEND_API_URL in Cloudflare Pages Dashboard -> Settings -> Environment Variables
+# (or via `npx wrangler pages secret put BACKEND_API_URL --project-name dukaanos`),
+# e.g. https://dukaanos-api.onrender.com
+# The Pages Function in frontend/functions/api/[[path]].ts proxies /api/* to BACKEND_API_URL.

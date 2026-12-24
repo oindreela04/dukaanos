@@ -229,3 +229,41 @@ def test_database_persistence_across_restart(env):
         names = [c.name for c in db.query(Customer).all()]
         assert "Persistent Customer" in names
     fresh_engine.dispose()
+
+
+def test_discount_negative_stock_guard_and_audit_logs(env):
+    client = env["client"]
+    h = register_shop(client, "audit@shop.in")["headers"]
+
+    prod = client.post(
+        "/api/products",
+        json={"name": "Atta 5kg", "selling_price": "250", "purchase_price": "200", "stock_qty": "3"},
+        headers=h,
+    ).json()
+
+    # Negative stock adjustment below 0 is rejected (400)
+    bad = client.post(
+        f"/api/products/{prod['id']}/stock",
+        json={"change_type": "adjustment", "quantity": "-5"},
+        headers=h,
+    )
+    assert bad.status_code == 400
+
+    # Sale with ₹25 discount: 2 x ₹250 = ₹500 subtotal - ₹25 = ₹475 total
+    sale = client.post(
+        "/api/sales",
+        json={"items": [{"product_id": prod["id"], "quantity": "2"}], "discount": "25", "amount_paid": "475"},
+        headers=h,
+    )
+    assert sale.status_code == 201, sale.text
+    s = sale.json()
+    assert s["subtotal"] == "500.00"
+    assert s["discount"] == "25.00"
+    assert s["total"] == "475.00"
+
+    dash = client.get("/api/reports/dashboard", headers=h).json()
+    assert dash["total_products"] == 1
+    assert dash["total_customers"] == 0
+
+    logs = client.get("/api/reports/audit-logs", headers=h).json()
+    assert any(l["action"] == "sale_created" for l in logs)

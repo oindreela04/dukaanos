@@ -17,6 +17,7 @@ venv/
 *.db-shm
 *.sqlite
 *.sqlite3
+data/
 
 # Node / Frontend
 node_modules/

@@ -85,6 +85,7 @@ class SaleCreate(BaseModel):
     customer_id: int | None = None
     customer_name: str | None = Field(default=None, max_length=120)
     items: list[SaleItemIn] = Field(min_length=1)
+    discount: str | int | float | None = "0"
     amount_paid: str | int | float | None = None
     payment_method: PaymentMethod = "cash"
     note: str | None = Field(default=None, max_length=300)

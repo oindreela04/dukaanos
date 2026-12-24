@@ -110,6 +110,8 @@ export interface Sale {
   invoice_no: string;
   customer_id: number | null;
   customer_name: string | null;
+  subtotal?: Money;
+  discount?: Money;
   total: Money;
   amount_paid: Money;
   due: Money;
@@ -188,6 +190,8 @@ export interface Dashboard {
   month: DaySummary;
   total_outstanding: Money;
   customers_with_dues: number;
+  total_customers: number;
+  total_products: number;
   recent_transactions: RecentTxn[];
   low_stock: LowStockProduct[];
 }
@@ -248,46 +252,75 @@ export interface Reminder {
 
 export type TurnStatus =
   | "completed"
-  | "answered"
   | "needs_confirmation"
-  | "clarification"
+  | "needs_clarification"
   | "cancelled"
-  | "error";
+  | "failed"
+  | "unsupported_language";
 
-export interface PendingAction {
+export interface VoiceConfirmation {
+  id: string;
   intent: string;
-  summary: string;
-  reasons: string[];
   expires_at: string;
 }
 
-export interface VoiceTurnResponse {
-  conversation_id: number;
-  message_id: number;
-  status: TurnStatus;
-  transcript: string | null;
-  language: Lang;
-  intent: string | null;
-  intent_args: Record<string, unknown> | null;
-  reply_text: string;
-  audio_base64: string | null;
-  audio_mime: string;
-  tts_error: string | null;
-  result: Record<string, unknown> | null;
-  pending_action: PendingAction | null;
-  error: { kind: string; message: string } | null;
-  timings: { stt_ms: number | null; llm_ms: number | null; tts_ms: number | null };
+export interface VoiceToolOutcome {
+  name: string;
+  ok: boolean;
+  duplicate: boolean;
+  data: Record<string, unknown> | null;
+  error: { code: string; message: string; details?: Record<string, unknown> } | null;
 }
 
-export interface ConversationMessage {
-  id: number;
+export interface VoiceTurnResponse {
+  conversation_id: string;
+  turn_id: string;
+  shop_id: string;
+  status: TurnStatus;
+  transcript: string;
+  input_mode: "audio" | "text";
+  detected_language: string | null;
+  language_source: string | null;
+  response_language: Lang;
+  intent: string | null;
+  confidence: number | null;
+  missing_fields: string[];
+  clarification_code: string | null;
+  requires_confirmation: boolean;
+  confirmation: VoiceConfirmation | null;
+  reply_text: string;
+  reply_audio_base64: string | null;
+  reply_audio_mime: string | null;
+  tool: VoiceToolOutcome | null;
+  duplicate_request: boolean;
+  warnings: string[];
+  error: { code: string; message: string; retryable: boolean } | null;
+  timings_ms: Record<string, number>;
+}
+
+export interface VoiceSnapshotTurn {
   role: "user" | "assistant";
   text: string;
-  language: Lang | null;
+  ts: string;
+  language: string | null;
   intent: string | null;
   status: string | null;
-  result: Record<string, unknown> | null;
-  created_at: string;
-  audio_base64?: string | null;
-  pending_action?: PendingAction | null;
 }
+
+export interface VoiceConversationSnapshot {
+  conversation_id: string;
+  shop_id: string;
+  language: string;
+  turn_counter: number;
+  pending: {
+    id: string;
+    intent: string;
+    tool: string;
+    arguments: Record<string, unknown>;
+    expires_at: string;
+  } | null;
+  draft: { intent: string; missing: string[]; attempts: number } | null;
+  turns: VoiceSnapshotTurn[];
+  updated_at: string;
+}
+

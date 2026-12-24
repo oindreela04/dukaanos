@@ -150,6 +150,22 @@ export default function DashboardPage() {
           tone="slate"
           to="/reports"
         />
+        <KpiCard
+          label="Total Customers"
+          value={dash ? String(dash.total_customers) : "—"}
+          sub={dash ? `${dash.customers_with_dues} with active udhaar` : "Loading..."}
+          icon={<BookOpen className="w-5 h-5" />}
+          tone="teal"
+          to="/ledger"
+        />
+        <KpiCard
+          label="Total Products"
+          value={dash ? String(dash.total_products) : "—"}
+          sub={dash ? `${dash.low_stock.length} low-stock alert(s)` : "Loading..."}
+          icon={<Package className="w-5 h-5" />}
+          tone="emerald"
+          to="/inventory"
+        />
       </div>
 
       {/* Trend Chart */}

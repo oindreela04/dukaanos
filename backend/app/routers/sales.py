@@ -24,6 +24,7 @@ def create_sale(
         items_in=[it.model_dump() for it in body.items],
         customer_id=body.customer_id,
         customer_name=body.customer_name,
+        discount=body.discount,
         amount_paid=body.amount_paid,
         payment_method=body.payment_method,
         note=body.note,

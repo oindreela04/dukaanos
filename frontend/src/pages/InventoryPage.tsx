@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AlertTriangle, ArrowDownUp, Package, Plus, Search } from "lucide-react";
+import { AlertTriangle, ArrowDownUp, Package, Pencil, Plus, Search } from "lucide-react";
 import { api } from "../lib/api";
 import { formatDateTime, formatINR } from "../lib/format";
 import { Badge, Button, Card, EmptyState, Modal, PageHeader, inputCls, labelCls } from "../components/UI";
@@ -14,6 +14,7 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
 
   const [addOpen, setAddOpen] = useState(false);
+  const [editingProd, setEditingProd] = useState<Product | null>(null);
   const [form, setForm] = useState({
     name: "",
     sku: "",
@@ -46,21 +47,48 @@ export default function InventoryPage() {
     load();
   }, [q, onlyLow]);
 
+  const openEdit = (p: Product) => {
+    setEditingProd(p);
+    setForm({
+      name: p.name,
+      sku: p.sku || "",
+      unit: p.unit,
+      purchase_price: p.purchase_price || "",
+      selling_price: p.selling_price || "",
+      stock_qty: p.stock_qty,
+      low_stock_threshold: p.low_stock_threshold,
+    });
+    setErr(null);
+    setAddOpen(true);
+  };
+
   const submitProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
     setSaving(true);
     try {
-      await api.createProduct({
-        name: form.name,
-        sku: form.sku || undefined,
-        unit: form.unit || "pcs",
-        purchase_price: form.purchase_price || undefined,
-        selling_price: form.selling_price || undefined,
-        stock_qty: form.stock_qty || "0",
-        low_stock_threshold: form.low_stock_threshold || "5",
-      });
+      if (editingProd) {
+        await api.updateProduct(editingProd.id, {
+          name: form.name,
+          sku: form.sku || null,
+          unit: form.unit || "pcs",
+          purchase_price: form.purchase_price || null,
+          selling_price: form.selling_price || null,
+          low_stock_threshold: form.low_stock_threshold || "5",
+        });
+      } else {
+        await api.createProduct({
+          name: form.name,
+          sku: form.sku || undefined,
+          unit: form.unit || "pcs",
+          purchase_price: form.purchase_price || undefined,
+          selling_price: form.selling_price || undefined,
+          stock_qty: form.stock_qty || "0",
+          low_stock_threshold: form.low_stock_threshold || "5",
+        });
+      }
       setAddOpen(false);
+      setEditingProd(null);
       setForm({ name: "", sku: "", unit: "pcs", purchase_price: "", selling_price: "", stock_qty: "0", low_stock_threshold: "5" });
       load();
     } catch (e2) {
@@ -203,18 +231,23 @@ export default function InventoryPage() {
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setStockProd(p);
-                          setStockType("restock");
-                          setStockQty("");
-                          setErr(null);
-                        }}
-                      >
-                        <ArrowDownUp className="w-3.5 h-3.5" /> Update Stock
-                      </Button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button size="sm" variant="ghost" onClick={() => openEdit(p)} title="Edit product">
+                          <Pencil className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setStockProd(p);
+                            setStockType("restock");
+                            setStockQty("");
+                            setErr(null);
+                          }}
+                        >
+                          <ArrowDownUp className="w-3.5 h-3.5" /> Stock
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -249,8 +282,15 @@ export default function InventoryPage() {
         </Card>
       )}
 
-      {/* Add Product Modal */}
-      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Product">
+      {/* Add / Edit Product Modal */}
+      <Modal
+        open={addOpen}
+        onClose={() => {
+          setAddOpen(false);
+          setEditingProd(null);
+        }}
+        title={editingProd ? `Edit Product — ${editingProd.name}` : "Add Product"}
+      >
         {err && <div className="mb-3 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700">{err}</div>}
         <form onSubmit={submitProduct} className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">

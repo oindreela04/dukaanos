@@ -19,28 +19,39 @@ import { api } from "../lib/api";
 import { formatINR } from "../lib/format";
 import { useAuth } from "../context/AuthContext";
 import { Badge, Button, Card, PageHeader } from "../components/UI";
-import type { ConversationMessage, PendingAction, VoiceTurnResponse } from "../types";
+import type { VoiceConfirmation, VoiceToolOutcome, VoiceTurnResponse } from "../types";
+
+interface ChatItem {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  language?: string | null;
+  intent?: string | null;
+  status?: string | null;
+  tool?: VoiceToolOutcome | null;
+  audio_base64?: string | null;
+  audio_mime?: string | null;
+  warnings?: string[];
+  missing_fields?: string[];
+}
 
 const EXAMPLES = [
   { label: "বাংলা: রাহুল ৫০০ বিক্রি, ২০০ জমা", text: "আজ রাহুলকে ৫০০ টাকার মাল বিক্রি করেছি। সে ২০০ টাকা দিয়েছে।" },
   { label: "বাংলা: রাহুলের বাকি কত?", text: "রাহুলের কাছে কত টাকা বাকি?" },
   { label: "हिन्दी: आज की बिक्री", text: "आज की बिक्री कितनी हुई?" },
-  { label: "English: Cash sale", text: "Sold 2 packets of rice for 100 rupees" },
-  { label: "বাংলা: বিদ্যুৎ বিল খরচ", text: "বিদ্যুৎ বিল ১২০০ টাকা খরচ হয়েছে" },
+  { label: "English: Electricity expense", text: "Paid 1200 rupees for electricity bill" },
+  { label: "বাংলা: কোন জিনিস কম আছে?", text: "কোন কোন জিনিসের স্টক কম আছে?" },
 ];
 
-const CONV_KEY = "dukaanos_active_conv";
+const CONV_KEY = "dukaanos_v1_conv";
 
 export default function VoicePage() {
   const { system, shop } = useAuth();
   const [language, setLanguage] = useState<"auto" | "bn-IN" | "hi-IN" | "en-IN">("auto");
   const [speakReplies, setSpeakReplies] = useState(true);
-  const [convId, setConvId] = useState<number | null>(() => {
-    const saved = localStorage.getItem(CONV_KEY);
-    return saved ? Number(saved) : null;
-  });
-  const [messages, setMessages] = useState<ConversationMessage[]>([]);
-  const [pending, setPending] = useState<PendingAction | null>(null);
+  const [convId, setConvId] = useState<string | null>(() => localStorage.getItem(CONV_KEY));
+  const [messages, setMessages] = useState<ChatItem[]>([]);
+  const [pending, setPending] = useState<(VoiceConfirmation & { prompt: string }) | null>(null);
   const [inputText, setInputText] = useState("");
 
   // Recording state
@@ -58,14 +69,33 @@ export default function VoicePage() {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  // Load existing conversation if present
+  // Restore existing conversation snapshot
   useEffect(() => {
     if (!convId) return;
     api
       .getConversation(convId)
-      .then((c) => {
-        setMessages(c.messages);
-        setPending(c.pending_action);
+      .then((snap) => {
+        setMessages(
+          snap.turns.map((t, i) => ({
+            id: `snap-${i}-${t.ts}`,
+            role: t.role,
+            text: t.text,
+            language: t.language,
+            intent: t.intent,
+            status: t.status,
+          }))
+        );
+        if (snap.pending) {
+          const lastAsst = [...snap.turns].reverse().find((t) => t.role === "assistant");
+          setPending({
+            id: snap.pending.id,
+            intent: snap.pending.intent,
+            expires_at: snap.pending.expires_at,
+            prompt: lastAsst?.text || `Confirm ${snap.pending.intent}?`,
+          });
+        } else {
+          setPending(null);
+        }
       })
       .catch(() => {
         localStorage.removeItem(CONV_KEY);
@@ -77,7 +107,7 @@ export default function VoicePage() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, processing, pending]);
 
-  const playBase64Audio = (b64: string, mime = "audio/wav") => {
+  const playBase64Audio = (b64: string, mime = "audio/mpeg") => {
     try {
       const audio = new Audio(`data:${mime};base64,${b64}`);
       audio.play().catch(() => {});
@@ -86,44 +116,52 @@ export default function VoicePage() {
     }
   };
 
-  const applyResponse = (res: VoiceTurnResponse, fallbackUserText?: string) => {
+  const applyResponse = (res: VoiceTurnResponse, fallbackUserText?: string, retryFn?: () => void) => {
     setConvId(res.conversation_id);
-    localStorage.setItem(CONV_KEY, String(res.conversation_id));
-    setPending(res.pending_action);
+    localStorage.setItem(CONV_KEY, res.conversation_id);
 
-    const now = new Date().toISOString();
+    if (res.status === "needs_confirmation" && res.confirmation) {
+      setPending({ ...res.confirmation, prompt: res.reply_text });
+    } else {
+      setPending(null);
+    }
+
     const userText = res.transcript || fallbackUserText || "(voice recording)";
     setMessages((prev) => [
       ...prev,
+      ...(userText
+        ? [
+            {
+              id: `${res.turn_id}-u`,
+              role: "user" as const,
+              text: userText,
+              language: res.detected_language,
+            },
+          ]
+        : []),
       {
-        id: Date.now(),
-        role: "user",
-        text: userText,
-        language: res.language,
-        intent: null,
-        status: null,
-        result: null,
-        created_at: now,
-      },
-      {
-        id: res.message_id || Date.now() + 1,
-        role: "assistant",
+        id: `${res.turn_id}-a`,
+        role: "assistant" as const,
         text: res.reply_text,
-        language: res.language,
+        language: res.response_language,
         intent: res.intent,
         status: res.status,
-        result: res.result,
-        created_at: now,
-        audio_base64: res.audio_base64,
-        pending_action: res.pending_action,
+        tool: res.tool,
+        audio_base64: res.reply_audio_base64,
+        audio_mime: res.reply_audio_mime,
+        warnings: res.warnings,
+        missing_fields: res.missing_fields,
       },
     ]);
 
-    if (res.audio_base64 && speakReplies) {
-      playBase64Audio(res.audio_base64, res.audio_mime);
+    if (res.reply_audio_base64 && speakReplies) {
+      playBase64Audio(res.reply_audio_base64, res.reply_audio_mime || "audio/mpeg");
     }
-    if (res.status === "error" && res.error) {
-      setErrorBanner({ message: res.error.message });
+    if (res.status === "failed" && res.error) {
+      setErrorBanner({
+        message: `${res.error.code}: ${res.error.message}`,
+        retry: res.error.retryable ? retryFn : undefined,
+      });
     } else {
       setErrorBanner(null);
     }
@@ -133,40 +171,46 @@ export default function VoicePage() {
     const reqId = opts.requestId || crypto.randomUUID();
     setProcessing(true);
     setErrorBanner(null);
-    const fd = new FormData();
-    fd.append("client_request_id", reqId);
-    if (convId) fd.append("conversation_id", String(convId));
-    fd.append("language", language);
-    fd.append("speak", String(speakReplies));
-    if (opts.blob) {
-      const ext = opts.blob.type.includes("mp4") ? "m4a" : opts.blob.type.includes("ogg") ? "ogg" : "webm";
-      fd.append("audio", opts.blob, `voice.${ext}`);
-    } else if (opts.text) {
-      fd.append("text", opts.text);
-    }
+    const retry = () => sendTurn({ ...opts, requestId: reqId });
+
     try {
-      const res = await api.voiceTurn(fd);
-      applyResponse(res, opts.text);
+      let res: VoiceTurnResponse;
+      if (opts.blob) {
+        const fd = new FormData();
+        const ext = opts.blob.type.includes("mp4") ? "m4a" : opts.blob.type.includes("ogg") ? "ogg" : "webm";
+        fd.append("audio", opts.blob, `turn.${ext}`);
+        if (convId) fd.append("conversation_id", convId);
+        fd.append("request_id", reqId);
+        if (language !== "auto") fd.append("language_hint", language);
+        fd.append("speak", String(speakReplies));
+        res = await api.voiceTurn(fd);
+      } else {
+        res = await api.voiceTextTurn({
+          text: opts.text || "",
+          conversation_id: convId,
+          request_id: reqId,
+          language_hint: language !== "auto" ? language : null,
+          speak: speakReplies,
+        });
+      }
+      applyResponse(res, opts.text, retry);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Voice request failed";
-      setErrorBanner({
-        message: msg,
-        retry: () => sendTurn({ ...opts, requestId: reqId }),
-      });
+      setErrorBanner({ message: msg, retry });
     } finally {
       setProcessing(false);
     }
   };
 
   const handleConfirm = async (decision: "confirm" | "cancel") => {
-    if (!convId) return;
+    if (!convId || !pending) return;
     setProcessing(true);
     setErrorBanner(null);
     try {
       const res = await api.voiceConfirm({
         conversation_id: convId,
+        confirmation_id: pending.id,
         decision,
-        client_request_id: crypto.randomUUID(),
         speak: speakReplies,
       });
       applyResponse(res, decision === "confirm" ? "Confirmed" : "Cancelled");
@@ -199,7 +243,6 @@ export default function VoicePage() {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
 
-      // Live audio level meter
       const ctx = new AudioContext();
       audioCtxRef.current = ctx;
       const src = ctx.createMediaStreamSource(stream);
@@ -228,9 +271,7 @@ export default function VoicePage() {
       };
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        if (blob.size > 200) {
-          sendTurn({ blob });
-        }
+        if (blob.size > 200) sendTurn({ blob });
       };
 
       recorder.start();
@@ -258,7 +299,10 @@ export default function VoicePage() {
     sendTurn({ text: t });
   };
 
-  const newConversation = () => {
+  const newConversation = async () => {
+    if (convId) {
+      api.deleteConversation(convId).catch(() => {});
+    }
     localStorage.removeItem(CONV_KEY);
     setConvId(null);
     setMessages([]);
@@ -270,7 +314,7 @@ export default function VoicePage() {
     <div className="space-y-5">
       <PageHeader
         title="Voice Business Assistant"
-        subtitle={`Speak in বাংলা, हिन्दी, or English — ${shop?.name || "DukaanOS"} handles billing, udhaar, stock, expenses & reports.`}
+        subtitle={`Speak in বাংলা, हिन्दी, or English — ${shop?.name || "DukaanOS"} understands 17 shop operations and asks before saving.`}
         right={
           <div className="flex items-center gap-2">
             <select
@@ -308,7 +352,7 @@ export default function VoicePage() {
             <p className="text-xs text-amber-800 mt-0.5">
               Set <code className="px-1 py-0.5 rounded bg-amber-100">SARVAM_API_KEY</code> in{" "}
               <code className="px-1 py-0.5 rounded bg-amber-100">backend/.env</code> and restart FastAPI to enable live
-              Saaras STT, sarvam-105b reasoning, and Bulbul TTS. All manual pages work without it.
+              Saaras STT, sarvam-105b reasoning, and Bulbul TTS.
             </p>
           </div>
         </div>
@@ -348,7 +392,7 @@ export default function VoicePage() {
 
           <p className="text-sm font-semibold text-slate-900 mt-3">
             {processing
-              ? "Listening, understanding & updating shop ledger…"
+              ? "Listening, understanding & checking your shop ledger…"
               : recording
               ? `Recording… ${recSeconds}s / 30s (Tap to stop)`
               : "Tap the microphone & speak naturally"}
@@ -414,15 +458,17 @@ export default function VoicePage() {
                 {m.role === "assistant" && (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {m.intent && <Badge tone="teal">{m.intent}</Badge>}
-                    {m.status === "completed" && (
+                    {m.status === "completed" && m.tool?.ok && (
                       <Badge tone="emerald">
-                        <CheckCircle2 className="w-3 h-3 mr-1" /> Saved
+                        <CheckCircle2 className="w-3 h-3 mr-1" />
+                        {m.tool.duplicate ? "Already Saved" : "Verified in DB"}
                       </Badge>
                     )}
+                    {m.warnings?.includes("TTS_FAILED") && <Badge tone="amber">Audio unavailable</Badge>}
                     {m.audio_base64 && (
                       <button
                         type="button"
-                        onClick={() => playBase64Audio(m.audio_base64!)}
+                        onClick={() => playBase64Audio(m.audio_base64!, m.audio_mime || "audio/mpeg")}
                         className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline cursor-pointer"
                       >
                         <Volume2 className="w-3.5 h-3.5" /> Play audio
@@ -431,8 +477,9 @@ export default function VoicePage() {
                   </div>
                 )}
 
-                {/* Structured DB Result Card */}
-                {m.role === "assistant" && m.result && <ResultSummaryCard result={m.result} />}
+                {m.role === "assistant" && m.tool?.ok && m.tool.data && (
+                  <ToolDataCard toolName={m.tool.name} data={m.tool.data} />
+                )}
               </div>
             </div>
           ))
@@ -445,21 +492,17 @@ export default function VoicePage() {
               <p className="text-xs font-bold uppercase tracking-wider text-amber-800">Confirmation Required</p>
               <Badge tone="amber">{pending.intent}</Badge>
             </div>
-            <p className="text-sm font-medium text-slate-900">{pending.summary}</p>
-            {pending.reasons.length > 0 && (
-              <ul className="text-xs text-amber-900 list-disc pl-4 space-y-0.5">
-                {pending.reasons.map((r, i) => (
-                  <li key={i}>{r}</li>
-                ))}
-              </ul>
-            )}
-            <div className="flex gap-2 pt-1">
+            <p className="text-sm font-medium text-slate-900">{pending.prompt}</p>
+            <div className="flex flex-wrap gap-2 pt-1">
               <Button size="sm" onClick={() => handleConfirm("confirm")} loading={processing}>
                 <Check className="w-4 h-4" /> Confirm &amp; Save
               </Button>
               <Button size="sm" variant="ghost" onClick={() => handleConfirm("cancel")} disabled={processing}>
                 <X className="w-4 h-4" /> Cancel
               </Button>
+              <span className="text-[11px] text-amber-800 self-center ml-1">
+                Or say &ldquo;হ্যাঁ&rdquo; / &ldquo;हाँ&rdquo; / &ldquo;yes&rdquo;
+              </span>
             </div>
           </div>
         )}
@@ -482,32 +525,28 @@ export default function VoicePage() {
   );
 }
 
-function ResultSummaryCard({ result }: { result: Record<string, unknown> }) {
-  const sale = result.sale as Record<string, unknown> | undefined;
-  const payment = result.payment as Record<string, unknown> | undefined;
-  const expense = result.expense as Record<string, unknown> | undefined;
-  const report = result.report as Record<string, unknown> | undefined;
-  const customer = result.customer as Record<string, unknown> | undefined;
-
-  if (sale) {
+function ToolDataCard({ toolName, data }: { toolName: string; data: Record<string, unknown> }) {
+  if (toolName === "add_sale") {
     return (
       <div className="mt-3 rounded-xl bg-white border border-emerald-200 p-3 text-xs space-y-1.5">
         <div className="flex justify-between font-semibold text-slate-900">
-          <span>{String(sale.invoice_no || "Sale")}</span>
-          <span>{formatINR(String(sale.total))}</span>
+          <span>{String(data.invoice_no || `Sale #${data.sale_id}`)}</span>
+          <span>{formatINR(String(data.total_amount))}</span>
         </div>
         <div className="grid grid-cols-3 gap-2 text-slate-600">
-          <div>Paid: <strong>{formatINR(String(sale.amount_paid))}</strong></div>
-          <div>Due: <strong className="text-amber-700">{formatINR(String(sale.due))}</strong></div>
-          {sale.customer_outstanding_after !== null && sale.customer_outstanding_after !== undefined && (
-            <div>Balance: <strong className="text-rose-700">{formatINR(String(sale.customer_outstanding_after))}</strong></div>
+          <div>Paid: <strong>{formatINR(String(data.payment_received))}</strong></div>
+          <div>Due: <strong className="text-amber-700">{formatINR(String(data.amount_due))}</strong></div>
+          {data.customer_balance_after !== null && data.customer_balance_after !== undefined && (
+            <div>Balance: <strong className="text-rose-700">{formatINR(String(data.customer_balance_after))}</strong></div>
           )}
         </div>
         <div className="pt-1 flex gap-3">
-          <Link to={`/sales/${sale.id}/receipt`} className="text-emerald-700 font-medium hover:underline">
-            View Receipt →
-          </Link>
-          {Boolean(sale.customer_id) && (
+          {Boolean(data.sale_id) && (
+            <Link to={`/sales/${data.sale_id}/receipt`} className="text-emerald-700 font-medium hover:underline">
+              View Receipt →
+            </Link>
+          )}
+          {Boolean(data.customer_name) && (
             <Link to="/ledger" className="text-teal-700 font-medium hover:underline">
               Open Ledger →
             </Link>
@@ -516,37 +555,48 @@ function ResultSummaryCard({ result }: { result: Record<string, unknown> }) {
       </div>
     );
   }
-  if (payment) {
+  if (toolName === "record_payment") {
     return (
       <div className="mt-3 rounded-xl bg-white border border-teal-200 p-3 text-xs flex justify-between">
-        <span>Payment from <strong>{String(payment.customer_name)}</strong></span>
-        <span className="font-semibold text-teal-700">{formatINR(String(payment.amount))}</span>
+        <span>
+          Payment from <strong>{String(data.customer_name)}</strong> · Balance:{" "}
+          <strong>{formatINR(String(data.customer_balance_after))}</strong>
+        </span>
+        <span className="font-semibold text-teal-700">{formatINR(String(data.amount))}</span>
       </div>
     );
   }
-  if (expense) {
-    return (
-      <div className="mt-3 rounded-xl bg-white border border-rose-200 p-3 text-xs flex justify-between">
-        <span>Expense ({String(expense.category)})</span>
-        <span className="font-semibold text-rose-700">{formatINR(String(expense.amount))}</span>
-      </div>
-    );
-  }
-  if (report) {
-    return (
-      <div className="mt-3 rounded-xl bg-white border border-slate-200 p-3 text-xs grid grid-cols-2 gap-2">
-        <div>Revenue: <strong>{formatINR(String(report.revenue))}</strong></div>
-        <div>Cash: <strong>{formatINR(String(report.cash_received))}</strong></div>
-        <div>Expenses: <strong>{formatINR(String(report.expenses))}</strong></div>
-        <div>Est. Profit: <strong className="text-emerald-700">{formatINR(String(report.estimated_gross_profit))}</strong></div>
-      </div>
-    );
-  }
-  if (customer && result.outstanding !== undefined) {
+  if (toolName === "get_customer_balance") {
     return (
       <div className="mt-3 rounded-xl bg-white border border-amber-200 p-3 text-xs flex justify-between">
-        <span>{String(customer.name)} outstanding</span>
-        <span className="font-bold text-amber-800">{formatINR(String(result.outstanding))}</span>
+        <span>{String(data.customer_name)} outstanding</span>
+        <span className="font-bold text-amber-800">{formatINR(String(data.balance))}</span>
+      </div>
+    );
+  }
+  if (toolName === "record_expense") {
+    return (
+      <div className="mt-3 rounded-xl bg-white border border-rose-200 p-3 text-xs flex justify-between">
+        <span>Expense ({String(data.category)})</span>
+        <span className="font-semibold text-rose-700">{formatINR(String(data.amount))}</span>
+      </div>
+    );
+  }
+  if (toolName === "get_daily_report" || toolName === "get_monthly_report") {
+    return (
+      <div className="mt-3 rounded-xl bg-white border border-slate-200 p-3 text-xs grid grid-cols-2 gap-2">
+        <div>Revenue: <strong>{formatINR(String(data.sales_total))}</strong></div>
+        <div>Collected: <strong>{formatINR(String(data.total_collected))}</strong></div>
+        <div>Expenses: <strong>{formatINR(String(data.expenses_total))}</strong></div>
+        <div>Outstanding: <strong className="text-amber-700">{formatINR(String(data.outstanding_total))}</strong></div>
+      </div>
+    );
+  }
+  if (toolName === "get_estimated_profit") {
+    return (
+      <div className="mt-3 rounded-xl bg-white border border-emerald-200 p-3 text-xs grid grid-cols-2 gap-2">
+        <div>Sales: <strong>{formatINR(String(data.sales_total))}</strong></div>
+        <div>Est. Profit: <strong className="text-emerald-700">{formatINR(String(data.estimated_profit))}</strong></div>
       </div>
     );
   }
