@@ -19,43 +19,12 @@
 
 ---
 
-## 🌐 Live Working Application
-
-> **Single Public URL (Frontend + API + PostgreSQL + Live Sarvam AI):**
+## 🌐 Live Working Application:
 > **👉 https://dukaanos.oindreelas.workers.dev**
 
-No separate backend URL needed — Cloudflare Workers serves the 3D Desi React SPA and reverse-proxies all `/api/*` requests (auth, database queries, and live microphone audio uploads) to our FastAPI + PostgreSQL backend on Render.
-
----
-
 ## 🎬 Demo Video
-
-> **📹 Watch the 90-Second Product Demo:**
->
-> *[Replace this link with your recorded YouTube / Loom / Google Drive demo link after recording]*
->
 > 🔗 **Demo Video Link:** `https://youtu.be/YOUR_DEMO_VIDEO_ID`
 
-<details>
-<summary><strong>🎙️ 90-Second Hackathon Demo Walkthrough Script (Click to expand)</strong></summary>
-
-1. **0:00–0:15 — Open Live App (`https://dukaanos.oindreelas.workers.dev`)**
-   - Show the 3D tilting Bengali voice-bill card on the login screen → click **Create Shop** (e.g. *Maa Tara Kirana Store*, Bengali).
-2. **0:15–0:45 — Live Bengali Voice Sale + Udhaar (Sarvam Saaras v4 + Sarvam-105B + Bulbul v3)**
-   - Open **Voice Assistant** → tap the **3D Mandala Voice Orb** → speak in Bengali:
-     > *"আজ রাহুলকে ৫০০ টাকার মাল বিক্রি করেছি। সে ২০০ টাকা দিয়েছে।"*
-   - Show Saaras v4 transcription + confirmation card (`₹500 Sale, ₹200 Paid, ₹300 Due`) → tap **Confirm & Save** (or say *"হ্যাঁ"*).
-   - Let Bulbul v3 speak the Bengali confirmation aloud!
-3. **0:45–1:05 — Real-Time Database Balance Query & Bahi-Khata**
-   - Tap the 3D Orb again → ask: *"রাহুলের কাছে কত টাকা বাকি?"*
-   - DukaanOS queries PostgreSQL and replies in Bengali: *"Rahul এর কাছে ৩০০ টাকা বাকি।"*
-   - Switch to **Dashboard** (3D KPI cards show `₹500` Revenue, `₹200` Cash Received, `₹300` Outstanding) and **Udhaar Ledger** (show Rahul's running balance + draft an approval-gated Bengali WhatsApp reminder).
-4. **1:05–1:30 — Inventory, Expenses & Printable Receipt**
-   - Show **Sales & Billing** (printable receipt with discount support), **Inventory** (low-stock restock suggestions), and **Reports** (Revenue vs Cash Received vs Estimated Gross Profit).
-
-</details>
-
----
 
 ## 💡 The Problem & Our Solution
 
