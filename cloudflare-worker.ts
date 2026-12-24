@@ -21,21 +21,36 @@ const HOP_BY_HOP = new Set([
   "upgrade",
 ]);
 
+function withSecurityHeaders(res: Response): Response {
+  const headers = new Headers(res.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "microphone=(self), camera=(), geolocation=()");
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const incomingUrl = new URL(request.url);
 
     if (!incomingUrl.pathname.startsWith("/api/")) {
-      return env.ASSETS.fetch(request);
+      return withSecurityHeaders(await env.ASSETS.fetch(request));
     }
 
     const backendBase = (env.BACKEND_API_URL || "").trim().replace(/\/$/, "");
     if (!backendBase) {
-      return new Response(
-        JSON.stringify({
-          detail: "BACKEND_API_URL is not configured in Cloudflare Worker Variables & Secrets.",
-        }),
-        { status: 503, headers: { "Content-Type": "application/json" } }
+      return withSecurityHeaders(
+        new Response(
+          JSON.stringify({
+            detail: "BACKEND_API_URL is not configured in Cloudflare Worker Variables & Secrets.",
+          }),
+          { status: 503, headers: { "Content-Type": "application/json" } }
+        )
       );
     }
 
@@ -63,11 +78,13 @@ export default {
       upstream = await fetch(targetUrl, init);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Upstream unreachable";
-      return new Response(
-        JSON.stringify({
-          detail: `Could not reach DukaanOS backend (${msg}). If hosted on Render free tier, wait a few seconds and retry.`,
-        }),
-        { status: 502, headers: { "Content-Type": "application/json" } }
+      return withSecurityHeaders(
+        new Response(
+          JSON.stringify({
+            detail: `Could not reach DukaanOS backend (${msg}). If hosted on Render free tier, wait a few seconds and retry.`,
+          }),
+          { status: 502, headers: { "Content-Type": "application/json" } }
+        )
       );
     }
 
@@ -78,10 +95,12 @@ export default {
       }
     });
 
-    return new Response(upstream.body, {
-      status: upstream.status,
-      statusText: upstream.statusText,
-      headers: resHeaders,
-    });
+    return withSecurityHeaders(
+      new Response(upstream.body, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers: resHeaders,
+      })
+    );
   },
 };

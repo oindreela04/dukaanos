@@ -21,6 +21,6 @@ services:
       - key: SARVAM_API_KEY
         sync: false
       - key: CORS_ORIGINS
-        value: "https://dukaanos.pages.dev,http://localhost:5173"
+        value: "https://dukaanos.oindreelas.workers.dev,https://dukaanos.pages.dev,http://localhost:5173"
       - key: PYTHON_VERSION
         value: "3.12.6"
