@@ -13,9 +13,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.05)] ${
-        hover ? "transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-emerald-200" : ""
-      } ${className}`}
+      className={`desi-card ${hover ? "desi-card-hover" : ""} ${className}`}
     >
       {children}
     </div>
@@ -35,20 +33,20 @@ export function Button({
   loading?: boolean;
 }) {
   const variants = {
-    primary: "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm shadow-emerald-600/20",
-    secondary: "bg-slate-900 text-white hover:bg-slate-800",
-    ghost: "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50",
-    danger: "bg-rose-600 text-white hover:bg-rose-700",
+    primary: "bg-[#00C48C] text-[#14121F] hover:bg-[#00D69A] font-bold desi-press",
+    secondary: "bg-[#14121F] text-[#FFF9ED] hover:bg-[#232036] font-bold desi-press",
+    ghost: "bg-[#FFFDF7] text-[#14121F] hover:bg-[#FFF2D6] font-semibold desi-press",
+    danger: "bg-[#FF2E93] text-white hover:bg-[#F01880] font-bold desi-press",
   };
   const sizes = {
-    sm: "px-3 py-1.5 text-xs rounded-lg",
-    md: "px-4 py-2.5 text-sm rounded-xl",
-    lg: "px-5 py-3 text-base rounded-xl",
+    sm: "px-3.5 py-1.5 text-xs rounded-xl",
+    md: "px-4 py-2.5 text-sm rounded-2xl",
+    lg: "px-5 py-3 text-base rounded-2xl",
   };
   return (
     <button
       disabled={loading || rest.disabled}
-      className={`inline-flex items-center justify-center gap-2 font-medium transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`}
       {...rest}
     >
       {loading && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -65,14 +63,16 @@ export function Badge({
   tone?: "emerald" | "amber" | "rose" | "slate" | "teal";
 }) {
   const styles = {
-    emerald: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-    teal: "bg-teal-50 text-teal-700 ring-teal-600/20",
-    amber: "bg-amber-50 text-amber-800 ring-amber-600/20",
-    rose: "bg-rose-50 text-rose-700 ring-rose-600/20",
-    slate: "bg-slate-100 text-slate-700 ring-slate-500/20",
+    emerald: "bg-[#D1FAE5] text-[#065F46] border-[#14121F]",
+    teal: "bg-[#CCFBF1] text-[#115E59] border-[#14121F]",
+    amber: "bg-[#FEF3C7] text-[#92400E] border-[#14121F]",
+    rose: "bg-[#FFE4E6] text-[#9F1239] border-[#14121F]",
+    slate: "bg-[#F1F5F9] text-[#1E293B] border-[#14121F]",
   };
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${styles[tone]}`}>
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold border-[1.5px] shadow-[1.5px_1.5px_0_#14121F] ${styles[tone]}`}
+    >
       {children}
     </span>
   );
@@ -91,21 +91,22 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#14121F]/60 backdrop-blur-xs p-0 sm:p-4">
       <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.98 }}
+        initial={{ opacity: 0, y: 24, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 12 }}
-        className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-slate-200"
+        className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#FFFDF8] border-2 border-[#14121F] shadow-[8px_8px_0_#14121F]"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white/95 backdrop-blur">
-          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+        <div className="h-1.5 w-full toran-bar" />
+        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 border-b-2 border-[#14121F]/10 bg-[#FFFDF8]/95 backdrop-blur">
+          <h3 className="font-display text-lg font-extrabold text-[#14121F]">{title}</h3>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+            className="p-1.5 rounded-xl bg-[#FFF2D6] border-2 border-[#14121F] text-[#14121F] hover:bg-[#FFB703] cursor-pointer transition"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
         <div className="p-5">{children}</div>
@@ -126,12 +127,12 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-12 px-4">
-      <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+    <div className="flex flex-col items-center justify-center text-center py-10 px-4">
+      <div className="w-14 h-14 rounded-2xl bg-[#FFB703]/30 border-2 border-[#14121F] shadow-[3px_3px_0_#14121F] text-[#14121F] flex items-center justify-center mb-3 -rotate-3">
         {icon}
       </div>
-      <p className="text-sm font-semibold text-slate-900">{title}</p>
-      <p className="text-xs text-slate-500 mt-1 max-w-xs">{subtitle}</p>
+      <p className="font-display text-base font-extrabold text-[#14121F]">{title}</p>
+      <p className="text-xs text-[#5B5870] mt-1 max-w-xs font-medium">{subtitle}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -149,15 +150,15 @@ export function PageHeader({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-        {subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#14121F]">{title}</h1>
+        {subtitle && <p className="text-sm font-medium text-[#5B5870] mt-0.5">{subtitle}</p>}
       </div>
-      {right && <div className="flex items-center gap-2 flex-wrap">{right}</div>}
+      {right && <div className="flex items-center gap-2.5 flex-wrap">{right}</div>}
     </div>
   );
 }
 
 export const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition";
+  "w-full rounded-2xl border-2 border-[#14121F]/80 bg-[#FFFDF9] px-3.5 py-2.5 text-sm font-medium text-[#14121F] placeholder:text-[#8E8AA3] focus:border-[#FF5D22] focus:bg-white focus:outline-none focus:shadow-[3px_3px_0_#FF5D22] transition-all";
 
-export const labelCls = "block text-xs font-medium text-slate-600 mb-1.5";
+export const labelCls = "block text-xs font-bold text-[#14121F] mb-1.5 tracking-wide";

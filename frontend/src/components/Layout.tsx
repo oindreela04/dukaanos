@@ -12,22 +12,23 @@ import {
   Package,
   Receipt,
   Settings,
-  Store,
+  Sparkles,
   Wallet,
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { ScrollProgressBar } from "./Desi3D";
+import { DukaanOSLogo } from "./DukaanOSLogo";
 
 const NAV_ITEMS = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/voice", label: "Voice Assistant", icon: Mic, highlight: true },
-  { to: "/sales", label: "Sales & Billing", icon: Receipt },
-  { to: "/ledger", label: "Udhaar Ledger", icon: BookOpen },
-  { to: "/inventory", label: "Inventory", icon: Package },
-  { to: "/expenses", label: "Expenses", icon: Wallet },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/", label: "Dashboard", emoji: "🏠", icon: LayoutDashboard, end: true },
+  { to: "/voice", label: "Voice AI", emoji: "🎙️", icon: Mic, highlight: true },
+  { to: "/sales", label: "Sales & Bills", emoji: "🧾", icon: Receipt },
+  { to: "/ledger", label: "Udhaar Khata", emoji: "📒", icon: BookOpen },
+  { to: "/inventory", label: "Stock Room", emoji: "📦", icon: Package },
+  { to: "/expenses", label: "Kharcha", emoji: "💸", icon: Wallet },
+  { to: "/reports", label: "Analytics", emoji: "📈", icon: BarChart3 },
+  { to: "/settings", label: "Settings", emoji: "⚙️", icon: Settings },
 ];
 
 export default function Layout() {
@@ -35,7 +36,6 @@ export default function Layout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
 
-  // Smooth scrolling via Lenis (respects prefers-reduced-motion)
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
@@ -58,28 +58,17 @@ export default function Layout() {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex desi-canvas text-[#0B132B]">
+    <div className="min-h-screen flex desi-canvas text-[#14121F]">
       <ScrollProgressBar />
 
-      {/* Desktop Sidebar — Peacock Indigo with Saffron-Haldi-Emerald Toran Top Accent */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0B132B] text-slate-200 border-r border-amber-500/20 shadow-2xl no-print">
-        <div className="h-1.5 w-full toran-bar" />
-        <div className="px-5 py-5 flex items-center gap-3 border-b border-slate-800/80">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-orange-500/25">
-            <Store className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="font-bold text-white tracking-tight leading-tight flex items-center gap-1.5">
-              DukaanOS
-              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300">
-                भारत
-              </span>
-            </p>
-            <p className="text-[11px] text-emerald-300/90 truncate">{shop?.name || "Your Shop"}</p>
-          </div>
+      {/* Desktop Sidebar — Kajal Indigo with Festive Toran & Playful Desi Nav */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-68 lg:fixed lg:inset-y-0 bg-[#14121F] text-[#FFF9ED] border-r-2 border-[#14121F] shadow-2xl no-print">
+        <div className="h-2 w-full toran-bar" />
+        <div className="px-5 py-5 border-b border-white/10">
+          <DukaanOSLogo size="md" dark subtitle={shop?.name || "Your Kirana Shop"} />
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3.5 py-4 space-y-1.5 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
@@ -88,37 +77,51 @@ export default function Layout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
                     isActive
-                      ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/30"
+                      ? "bg-[#FFB703] text-[#14121F] border-2 border-[#14121F] shadow-[3px_3px_0_#FF5D22] -translate-y-0.5"
                       : item.highlight
-                      ? "text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20"
-                      : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                      ? "text-[#7BF1A8] bg-[#00C48C]/15 border border-[#00C48C]/40 hover:bg-[#00C48C]/25"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white"
                   }`
                 }
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
-                {item.highlight && (
-                  <span className="ml-auto text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-400/20 text-emerald-200">
-                    AI
+                <span className="truncate">{item.label}</span>
+                {item.highlight ? (
+                  <span className="ml-auto text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FF2E93] text-white">
+                    LIVE
                   </span>
+                ) : (
+                  <span className="ml-auto text-sm opacity-80">{item.emoji}</span>
                 )}
               </NavLink>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-800/80">
+        {/* Sarvam 4-Model Status Badge */}
+        <div className="mx-3.5 mb-3 p-3 rounded-2xl bg-gradient-to-br from-[#1F1B33] to-[#172826] border border-[#00C48C]/35">
+          <div className="flex items-center gap-2 text-[11px] font-extrabold text-[#FFB703]">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Sarvam 4-Model AI</span>
+            <span className="ml-auto w-2 h-2 rounded-full bg-[#00C48C] animate-pulse" />
+          </div>
+          <p className="text-[10px] text-slate-300 mt-1 font-medium">
+            Saaras · Prism · 105B · Bulbul
+          </p>
+        </div>
+
+        <div className="p-4 border-t border-white/10">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
+              <p className="text-xs font-extrabold text-white truncate">{user?.name}</p>
               <p className="text-[11px] text-slate-400 truncate">{user?.email}</p>
             </div>
             <button
               onClick={logout}
               title="Log out"
-              className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+              className="p-2 rounded-xl bg-white/10 text-slate-200 hover:bg-[#FF2E93] hover:text-white cursor-pointer transition"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -127,19 +130,11 @@ export default function Layout() {
       </aside>
 
       {/* Mobile Top Bar */}
-      <header className="lg:hidden fixed top-0 inset-x-0 z-30 h-14 bg-[#0F172A] text-white px-4 flex items-center justify-between shadow-sm no-print">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center">
-            <Store className="w-4 h-4 text-white" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold leading-tight">DukaanOS</p>
-            <p className="text-[11px] text-emerald-300 truncate">{shop?.name}</p>
-          </div>
-        </div>
+      <header className="lg:hidden fixed top-0 inset-x-0 z-30 h-16 bg-[#14121F] text-white px-4 flex items-center justify-between border-b-2 border-[#FFB703]/40 shadow-md no-print">
+        <DukaanOSLogo size="sm" dark subtitle={shop?.name} />
         <button
           onClick={() => setDrawerOpen((v) => !v)}
-          className="p-2 rounded-lg text-slate-200 hover:bg-slate-800"
+          className="p-2 rounded-xl bg-white/10 text-white hover:bg-[#FFB703] hover:text-[#14121F] transition"
           aria-label="Menu"
         >
           {drawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -148,9 +143,12 @@ export default function Layout() {
 
       {/* Mobile Slide-down Drawer */}
       {drawerOpen && (
-        <div className="lg:hidden fixed inset-0 top-14 z-30 bg-slate-950/60 no-print" onClick={() => setDrawerOpen(false)}>
+        <div
+          className="lg:hidden fixed inset-0 top-16 z-30 bg-[#14121F]/70 backdrop-blur-xs no-print"
+          onClick={() => setDrawerOpen(false)}
+        >
           <div
-            className="bg-[#0F172A] text-slate-200 p-4 space-y-1 border-b border-slate-800"
+            className="bg-[#14121F] text-[#FFF9ED] p-4 space-y-1.5 border-b-2 border-[#FFB703]"
             onClick={(e) => e.stopPropagation()}
           >
             {NAV_ITEMS.map((item) => {
@@ -161,19 +159,20 @@ export default function Layout() {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
-                      isActive ? "bg-emerald-600 text-white" : "text-slate-300 hover:bg-slate-800"
+                    `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold ${
+                      isActive ? "bg-[#FFB703] text-[#14121F]" : "text-slate-200 hover:bg-white/10"
                     }`
                   }
                 >
                   <Icon className="w-4 h-4" />
-                  {item.label}
+                  <span>{item.label}</span>
+                  <span className="ml-auto">{item.emoji}</span>
                 </NavLink>
               );
             })}
             <button
               onClick={logout}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-300 hover:bg-slate-800"
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold text-[#FF6B9D] hover:bg-white/10"
             >
               <LogOut className="w-4 h-4" /> Log out
             </button>
@@ -182,26 +181,26 @@ export default function Layout() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 lg:pl-64 pt-16 lg:pt-0 pb-24 lg:pb-10 min-w-0">
+      <main className="flex-1 lg:pl-68 pt-18 lg:pt-0 pb-24 lg:pb-10 min-w-0">
         <motion.div
           key={location.pathname}
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22 }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6"
         >
           <Outlet />
         </motion.div>
       </main>
 
-      {/* Mobile Bottom Tab Bar with prominent center Voice button */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-1.5 flex items-center justify-around no-print">
+      {/* Mobile Bottom Tab Bar with bold Desi Voice FAB */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#FFFDF7]/95 backdrop-blur border-t-2 border-[#14121F] px-2 py-1.5 flex items-center justify-around no-print">
         <NavLink
           to="/"
           end
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-medium ${
-              isActive ? "text-emerald-600" : "text-slate-500"
+            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-bold ${
+              isActive ? "text-[#FF5D22]" : "text-[#5B5870]"
             }`
           }
         >
@@ -211,29 +210,25 @@ export default function Layout() {
         <NavLink
           to="/sales"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-medium ${
-              isActive ? "text-emerald-600" : "text-slate-500"
+            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-bold ${
+              isActive ? "text-[#FF5D22]" : "text-[#5B5870]"
             }`
           }
         >
           <Receipt className="w-5 h-5" />
-          Sales
+          Bills
         </NavLink>
-        <NavLink
-          to="/voice"
-          className="relative -mt-6 flex flex-col items-center"
-          aria-label="Voice Assistant"
-        >
-          <span className="w-14 h-14 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/35 flex items-center justify-center ring-4 ring-[#FAF8F3]">
-            <Mic className="w-6 h-6" />
+        <NavLink to="/voice" className="relative -mt-7 flex flex-col items-center" aria-label="Voice Assistant">
+          <span className="w-15 h-15 rounded-2xl rotate-3 bg-gradient-to-br from-[#FF5D22] via-[#FFB703] to-[#00C48C] text-[#14121F] border-2 border-[#14121F] shadow-[3px_3px_0_#14121F] flex items-center justify-center">
+            <Mic className="w-7 h-7 -rotate-3" />
           </span>
-          <span className="text-[10px] font-semibold text-emerald-700 mt-0.5">Voice</span>
+          <span className="text-[10px] font-extrabold text-[#14121F] mt-1">Bolo AI</span>
         </NavLink>
         <NavLink
           to="/ledger"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-medium ${
-              isActive ? "text-emerald-600" : "text-slate-500"
+            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-bold ${
+              isActive ? "text-[#FF5D22]" : "text-[#5B5870]"
             }`
           }
         >
@@ -243,8 +238,8 @@ export default function Layout() {
         <NavLink
           to="/inventory"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-medium ${
-              isActive ? "text-emerald-600" : "text-slate-500"
+            `flex flex-col items-center gap-0.5 px-3 py-1 text-[11px] font-bold ${
+              isActive ? "text-[#FF5D22]" : "text-[#5B5870]"
             }`
           }
         >

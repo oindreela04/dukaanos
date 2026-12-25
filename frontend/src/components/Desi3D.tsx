@@ -61,7 +61,7 @@ export function Tilt3DCard({
         onMouseLeave={onLeave}
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         whileHover={{ z: 12 }}
-        className={`relative rounded-2xl bg-white border border-amber-200/70 shadow-[0_6px_22px_-6px_rgba(11,19,43,0.09)] hover:shadow-[0_18px_36px_-10px_rgba(234,88,12,0.18)] transition-shadow duration-300 overflow-hidden h-full ${className}`}
+        className={`relative rounded-3xl bg-white border-2 border-[#14121F] shadow-[4px_4px_0px_#14121F] hover:shadow-[7px_7px_0px_#14121F] transition-shadow duration-200 overflow-hidden h-full ${className}`}
       >
         {/* Dynamic specular glare */}
         <div

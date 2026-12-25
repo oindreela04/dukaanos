@@ -2,35 +2,71 @@
 
 @layer base {
   :root {
-    font-family: "Inter", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    font-family: "Plus Jakarta Sans", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
   }
 
   html {
     scroll-behavior: smooth;
-    background-color: #FDF8EF;
-    color: #0B132B;
+    background-color: #FFF9ED;
+    color: #14121F;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Bricolage Grotesque", "Plus Jakarta Sans", "Noto Sans Bengali", "Noto Sans Devanagari", sans-serif;
   }
 }
 
-/* Subtle warm Indian jaali / rangoli dot texture on parchment canvas */
+/* Warm Masala-Chai Cream Canvas with playful Desi Rangoli polka-dots */
 .desi-canvas {
-  background-color: #FDF8EF;
+  background-color: #FFF9ED;
   background-image:
-    radial-gradient(rgba(234, 88, 12, 0.06) 1px, transparent 1px),
-    radial-gradient(rgba(5, 150, 105, 0.05) 1px, transparent 1px);
-  background-size: 28px 28px;
-  background-position: 0 0, 14px 14px;
+    radial-gradient(rgba(255, 93, 34, 0.11) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(0, 196, 140, 0.09) 1.5px, transparent 1.5px),
+    radial-gradient(circle at 88% 8%, rgba(255, 183, 3, 0.16), transparent 34%),
+    radial-gradient(circle at 8% 82%, rgba(255, 46, 147, 0.09), transparent 36%);
+  background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%;
+  background-position: 0 0, 16px 16px, 0 0, 0 0;
 }
 
-/* Festive Saffron -> Haldi Gold -> Emerald Toran accent bar */
+/* Festive Desi Pop Toran Bar (Saffron -> Haldi -> Rani Pink -> Mint) */
 .toran-bar {
-  background: linear-gradient(90deg, #EA580C 0%, #F59E0B 35%, #059669 70%, #0D9488 100%);
+  background: linear-gradient(90deg, #FF5D22 0%, #FFB703 28%, #FF2E93 58%, #00C48C 85%, #4F46E5 100%);
 }
 
-/* Bahi-Khata inspired ledger card top rule */
+/* Tactile Neo-Desi Gen-Z Sticker Card */
+.desi-card {
+  background: #FFFFFF;
+  border: 2px solid #14121F;
+  border-radius: 1.5rem;
+  box-shadow: 4px 4px 0px #14121F;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.desi-card-hover:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px #14121F;
+}
+
+/* Tactile Neo-Desi Button press */
+.desi-press {
+  border: 2px solid #14121F;
+  box-shadow: 3px 3px 0px #14121F;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+}
+.desi-press:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #14121F;
+}
+.desi-press:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #14121F;
+}
+
+/* Bahi-Khata ledger rule */
 .bahi-card {
-  background: linear-gradient(180deg, #FFFDF9 0%, #FFFFFF 100%);
-  border-top: 3px solid #EA580C;
+  background: linear-gradient(180deg, #FFFDF7 0%, #FFFFFF 100%);
+  border: 2px solid #14121F;
+  border-top: 5px solid #FF5D22;
+  box-shadow: 4px 4px 0px #14121F;
 }
 
 /* 3D perspective helpers */
@@ -42,64 +78,58 @@
 }
 
 @keyframes slow-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 @keyframes reverse-spin {
-  from {
-    transform: rotate(360deg);
-  }
-  to {
-    transform: rotate(0deg);
-  }
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
 }
 @keyframes float-3d {
-  0%, 100% {
-    transform: translateY(0px) rotateZ(0deg);
-  }
-  50% {
-    transform: translateY(-6px) rotateZ(1deg);
-  }
+  0%, 100% { transform: translateY(0px) rotateZ(0deg); }
+  50% { transform: translateY(-7px) rotateZ(1.5deg); }
+}
+@keyframes desi-marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
 }
 
-.animate-slow-spin {
-  animation: slow-spin 36s linear infinite;
+.animate-slow-spin { animation: slow-spin 34s linear infinite; }
+.animate-reverse-spin { animation: reverse-spin 22s linear infinite; }
+.animate-float-3d { animation: float-3d 4s ease-in-out infinite; }
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: desi-marquee 26s linear infinite;
 }
-.animate-reverse-spin {
-  animation: reverse-spin 22s linear infinite;
-}
-.animate-float-3d {
-  animation: float-3d 4.5s ease-in-out infinite;
+.animate-marquee:hover {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-slow-spin,
   .animate-reverse-spin,
-  .animate-float-3d {
+  .animate-float-3d,
+  .animate-marquee {
     animation: none !important;
   }
 }
 
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #F5EFE4;
+  background: #FFF2D6;
 }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #F59E0B, #059669);
+  background: linear-gradient(180deg, #FF5D22, #FFB703, #00C48C);
   border-radius: 9999px;
+  border: 1.5px solid #14121F;
 }
 
 @media print {
-  .no-print {
-    display: none !important;
-  }
+  .no-print { display: none !important; }
   body, .desi-canvas {
     background: white !important;
     background-image: none !important;
