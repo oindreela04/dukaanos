@@ -259,3 +259,55 @@ def test_malformed_success_body_is_reported():
     with pytest.raises(SarvamError) as exc:
         asyncio.run(client.transcribe(b"x"))
     assert exc.value.code == "SARVAM_BAD_RESPONSE"
+
+
+def test_prism_decide_sends_systemone_request():
+    seen = {}
+
+    def handler(request):
+        seen["request"] = request
+        return httpx.Response(
+            200,
+            json={
+                "model": "sarvam-prism",
+                "answers": {
+                    "is_shop_command": {"type": "noul", "noul": 0.98},
+                    "category": {
+                        "type": "choice",
+                        "choice": "sale_billing",
+                        "confidence": 0.94,
+                        "probabilities": {"sale_billing": 0.94, "other": 0.06},
+                    },
+                },
+                "usage": {"input_tokens": 42, "output_tokens": 0},
+            },
+        )
+
+    client, _ = make_client(handler)
+    questions = {
+        "is_shop_command": {"type": "noul", "instructions": "Valid shop command?"},
+        "category": {
+            "type": "choice",
+            "instructions": "Pick category",
+            "criteria": {"sale_billing": "Sale", "other": "Other"},
+        },
+    }
+    result = asyncio.run(client.decide(state={"utterance": "Rahul ko 500 ka maal becha"}, questions=questions))
+
+    assert result.model == "sarvam-prism"
+    assert result.answers["is_shop_command"]["noul"] == 0.98
+    assert result.answers["category"]["choice"] == "sale_billing"
+    assert result.usage == {"input_tokens": 42, "output_tokens": 0}
+
+    request = seen["request"]
+    assert request.method == "POST"
+    assert request.url.path == "/v2/systemone"
+    assert request.headers["api-subscription-key"] == "secret-key"
+    body = json.loads(request.content)
+    assert body["model"] == "sarvam-prism"
+    assert body["state"] == {"utterance": "Rahul ko 500 ka maal becha"}
+    assert body["questions"] == questions
+    # Sarvam Prism strictly forbids temperature, max_tokens, stream
+    for forbidden in ("temperature", "max_tokens", "stream"):
+        assert forbidden not in body
+

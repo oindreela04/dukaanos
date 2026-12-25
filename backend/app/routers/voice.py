@@ -53,7 +53,7 @@ async def voice_health(agent: VoiceAgent = Depends(get_voice_agent)) -> HealthRe
         status="ok",
         version=s.version,
         sarvam_configured=s.sarvam_configured,
-        models={"stt": s.stt_model, "llm": s.llm_model, "tts": s.tts_model},
+        models={"stt": s.stt_model, "prism": s.prism_model, "llm": s.llm_model, "tts": s.tts_model},
         timezone=s.timezone,
     )
 
@@ -224,3 +224,71 @@ async def transcribe_audio(
         "language_probability": res.language_probability,
         "model": agent.settings.stt_model,
     }
+
+
+class VoiceTriageRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2000)
+
+
+PRISM_TRIAGE_QUESTIONS: dict[str, dict[str, Any]] = {
+    "is_shop_command": {
+        "type": "noul",
+        "instructions": "Is the shopkeeper issuing a valid kirana shop business command or query (sales, udhaar credit, payment, inventory, expense, or report)?",
+    },
+    "category": {
+        "type": "choice",
+        "instructions": "Classify the primary kirana shop operation requested in the utterance.",
+        "criteria": {
+            "sale_billing": "Recording a sale, bill, or customer purchase",
+            "udhaar_payment": "Checking udhaar balance, recording credit, or receiving a payment",
+            "inventory": "Checking stock levels, adding products, or restocking inventory",
+            "expense": "Recording a shop expense like electricity, rent, or transport",
+            "analytics_report": "Asking for daily/monthly sales, profit, or business summary",
+            "other": "Greeting, chitchat, or unrelated utterance",
+        },
+    },
+    "requires_confirmation": {
+        "type": "noul",
+        "instructions": "Does this utterance request a financial write or stock mutation that modifies shop books?",
+    },
+}
+
+
+@transcribe_router.post("/triage")
+async def triage_utterance(
+    body: VoiceTriageRequest,
+    auth: AuthContext = Depends(get_auth),
+    agent: VoiceAgent = Depends(get_voice_agent),
+) -> dict[str, Any]:
+    """Fast System-1 triage via Sarvam Prism (POST https://api.sarvam.ai/v2/systemone, model sarvam-prism)."""
+    from voice_engine.core.errors import SarvamError
+
+    if not agent.settings.sarvam_configured:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "SARVAM_NOT_CONFIGURED",
+                "message": "SARVAM_API_KEY is not configured on the backend server.",
+            },
+        )
+    try:
+        res = await agent.sarvam.decide(
+            state={
+                "shop_name": auth.shop.name,
+                "preferred_language": auth.shop.preferred_language,
+                "utterance": body.text.strip(),
+            },
+            questions=PRISM_TRIAGE_QUESTIONS,
+        )
+    except SarvamError as exc:
+        raise HTTPException(
+            status_code=502 if exc.retryable else 400,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
+
+    return {
+        "model": res.model or agent.settings.prism_model,
+        "answers": res.answers,
+        "usage": res.usage,
+    }
+

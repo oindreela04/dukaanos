@@ -79,6 +79,9 @@ class Settings:
     llm_temperature: float = 0.1
     llm_max_tokens: int = 1200
 
+    # System-1 fast decision / triage (Sarvam Prism — POST /v2/systemone)
+    prism_model: str = "sarvam-prism"
+
     # Text to speech (Bulbul)
     tts_enabled: bool = True
     tts_model: str = "bulbul:v3"
@@ -118,6 +121,7 @@ class Settings:
             llm_reasoning_effort=_env_str("SARVAM_LLM_REASONING_EFFORT", "low"),
             llm_temperature=_env_float("SARVAM_LLM_TEMPERATURE", 0.1),
             llm_max_tokens=_env_int("SARVAM_LLM_MAX_TOKENS", 1200),
+            prism_model=_env_str("SARVAM_PRISM_MODEL", "sarvam-prism"),
             tts_enabled=_env_bool("DUKAANOS_TTS_ENABLED", True),
             tts_model=_env_str("SARVAM_TTS_MODEL", "bulbul:v3"),
             tts_speaker=_env_str("SARVAM_TTS_SPEAKER", "shubh"),

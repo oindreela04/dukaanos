@@ -44,7 +44,7 @@ async def health(agent: VoiceAgent = Depends(get_agent)) -> HealthResponse:
         status="ok",
         version=s.version,
         sarvam_configured=s.sarvam_configured,
-        models={"stt": s.stt_model, "llm": s.llm_model, "tts": s.tts_model},
+        models={"stt": s.stt_model, "prism": s.prism_model, "llm": s.llm_model, "tts": s.tts_model},
         timezone=s.timezone,
     )
 

@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     sarvam_api_key: str = ""
     sarvam_base_url: str = "https://api.sarvam.ai"
     stt_model: str = "saaras:v4"
+    prism_model: str = "sarvam-prism"
     llm_model: str = "sarvam-105b"
     llm_reasoning_effort: str = "low"
     llm_max_tokens: int = 1500

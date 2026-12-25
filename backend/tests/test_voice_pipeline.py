@@ -167,3 +167,27 @@ def test_direct_transcribe_endpoint(env):
     assert body["transcript"] == "Rahul ko 500 rupaye ka udhaar add karo"
     assert body["language_code"] == "hi-IN"
     assert body["model"] == "saaras:v4"
+
+
+def test_prism_triage_and_system_status(env):
+    client, sarvam = env["client"], env["sarvam"]
+    h = register_shop(client, "prism@shop.in", "Prism Kirana", "bn-IN")["headers"]
+
+    status = client.get("/api/system/status").json()
+    assert status["prism_model"] == "sarvam-prism"
+
+    health = client.get("/api/v1/health").json()
+    assert health["models"]["prism"] == "sarvam-prism"
+
+    r = client.post(
+        "/api/voice/triage",
+        json={"text": "আজ রাহুলকে ৫০০ টাকার মাল বিক্রি করেছি"},
+        headers=h,
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["model"] == "sarvam-prism"
+    assert body["answers"]["is_shop_command"]["noul"] >= 0.9
+    assert body["answers"]["category"]["choice"] == "sale_billing"
+    assert len(sarvam.prism_calls) == 1
+

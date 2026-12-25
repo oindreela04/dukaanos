@@ -27,7 +27,7 @@ def test_health(client):
     body = response.json()
     assert body["status"] == "ok"
     assert body["sarvam_configured"] is True
-    assert body["models"] == {"stt": "saaras:v4", "llm": "sarvam-105b", "tts": "bulbul:v3"}
+    assert body["models"] == {"stt": "saaras:v4", "prism": "sarvam-prism", "llm": "sarvam-105b", "tts": "bulbul:v3"}
 
 
 def test_tools_endpoint_lists_17_tools(client):

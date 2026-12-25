@@ -2,6 +2,7 @@
 
 Endpoints (official docs, checked 2026-12):
   POST /speech-to-text      model "saaras:v4"        multipart/form-data
+  POST /v2/systemone        model "sarvam-prism"     JSON, System-1 decision model
   POST /v2/chat/completions model "sarvam-105b"      JSON, OpenAI compatible
   POST /text-to-speech      model "bulbul:v3"        JSON -> base64 audio
 
@@ -62,6 +63,13 @@ class TTSResult:
     model: str | None = None
 
 
+@dataclass
+class PrismResult:
+    answers: dict[str, dict[str, Any]] = field(default_factory=dict)
+    model: str | None = None
+    usage: dict[str, Any] | None = None
+
+
 class SarvamClient:
     def __init__(
         self,
@@ -75,6 +83,7 @@ class SarvamClient:
         stt_language_code: str = "unknown",
         llm_model: str = "sarvam-105b",
         llm_reasoning_effort: str = "low",
+        prism_model: str = "sarvam-prism",
         tts_model: str = "bulbul:v3",
         tts_speaker: str = "shubh",
         tts_pace: float = 1.0,
@@ -93,6 +102,7 @@ class SarvamClient:
         self.stt_language_code = stt_language_code
         self.llm_model = llm_model
         self.llm_reasoning_effort = llm_reasoning_effort
+        self.prism_model = prism_model
         self.tts_model = tts_model
         self.tts_speaker = tts_speaker
         self.tts_pace = tts_pace
@@ -318,6 +328,30 @@ class SarvamClient:
             content_type=AUDIO_MIME.get(codec, "application/octet-stream"),
             request_id=payload.get("request_id"),
             model=model or self.tts_model,
+        )
+
+    # --------------------------------------------------------- System-1 Prism
+    async def decide(
+        self,
+        *,
+        state: str | dict[str, Any],
+        questions: dict[str, dict[str, Any]],
+        model: str | None = None,
+    ) -> PrismResult:
+        """Call Sarvam Prism (POST /v2/systemone) for fast calibrated System-1 decisions."""
+        body: dict[str, Any] = {
+            "model": model or self.prism_model,
+            "state": state,
+            "questions": questions,
+        }
+        payload = await self._request("POST", "/v2/systemone", json=body)
+        answers = payload.get("answers")
+        if not isinstance(answers, dict):
+            raise SarvamError("SARVAM_BAD_RESPONSE", "Sarvam Prism response has no answers.")
+        return PrismResult(
+            answers=answers,
+            model=payload.get("model") or body["model"],
+            usage=payload.get("usage"),
         )
 
     async def aclose(self) -> None:

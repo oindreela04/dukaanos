@@ -109,6 +109,7 @@ export default function SettingsPage() {
         {system && (
           <div className="text-xs text-slate-600 space-y-1">
             <p>Speech-to-Text: <code>{system.stt_model}</code></p>
+            <p>System-1 Decision Triage: <code>{system.prism_model || "sarvam-prism"}</code></p>
             <p>Reasoning / Tool Calling: <code>{system.llm_model}</code></p>
             <p>Text-to-Speech: <code>{system.tts_model}</code></p>
             <p>Messaging Provider: <code>Manual WhatsApp / SMS links (approval required)</code></p>

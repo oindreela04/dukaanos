@@ -22,6 +22,7 @@ def build_sarvam_client(settings: Settings) -> SarvamClient:
         stt_language_code=settings.stt_language_code,
         llm_model=settings.llm_model,
         llm_reasoning_effort=settings.llm_reasoning_effort,
+        prism_model=settings.prism_model,
         tts_model=settings.tts_model,
         tts_speaker=settings.tts_speaker,
         tts_pace=settings.tts_pace,

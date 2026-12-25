@@ -4,6 +4,7 @@ export type Money = string;
 export interface SystemStatus {
   sarvam_configured: boolean;
   stt_model: string;
+  prism_model?: string;
   llm_model: string;
   tts_model: string;
   messaging_configured: boolean;

@@ -11,7 +11,7 @@ from voice_engine.backend.sqlite_backend import SqliteBackend
 from voice_engine.config import Settings
 from voice_engine.core.context import ConversationStore
 from voice_engine.core.pipeline import VoiceAgent
-from voice_engine.sarvam.client import ChatResult, STTResult, TTSResult
+from voice_engine.sarvam.client import ChatResult, PrismResult, STTResult, TTSResult
 
 INTENT_FIELDS = (
     "customer_name customer_phone total_amount amount payment_received payment_status payment_mode "
@@ -45,9 +45,25 @@ class FakeSarvam:
         self.stt_error: Exception | None = None
         self.llm_error: Exception | None = None
         self.tts_error: Exception | None = None
+        self.prism_error: Exception | None = None
         self.chat_calls: list[dict[str, Any]] = []
         self.stt_calls: list[dict[str, Any]] = []
         self.tts_calls: list[dict[str, Any]] = []
+        self.prism_calls: list[dict[str, Any]] = []
+        self.prism_result = PrismResult(
+            answers={
+                "is_shop_command": {"type": "noul", "noul": 0.97},
+                "category": {
+                    "type": "choice",
+                    "choice": "sale_billing",
+                    "confidence": 0.94,
+                    "probabilities": {"sale_billing": 0.94, "udhaar_payment": 0.04, "other": 0.02},
+                },
+                "requires_confirmation": {"type": "noul", "noul": 0.95},
+            },
+            model="sarvam-prism",
+            usage={"input_tokens": 38, "output_tokens": 0},
+        )
         self.tts_bytes = b"ID3-FAKE-AUDIO"
         self.closed = False
 
@@ -80,6 +96,12 @@ class FakeSarvam:
         if self.tts_error is not None:
             raise self.tts_error
         return TTSResult(audio_bytes=self.tts_bytes, content_type="audio/mpeg")
+
+    async def decide(self, *, state: Any, questions: dict[str, Any], model: str | None = None) -> PrismResult:
+        self.prism_calls.append({"state": state, "questions": questions, "model": model})
+        if self.prism_error is not None:
+            raise self.prism_error
+        return self.prism_result
 
     async def aclose(self) -> None:
         self.closed = True

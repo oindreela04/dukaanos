@@ -69,6 +69,7 @@ def create_app() -> FastAPI:
             return {
                 "sarvam_configured": vs.sarvam_configured,
                 "stt_model": vs.stt_model,
+                "prism_model": vs.prism_model,
                 "llm_model": vs.llm_model,
                 "tts_model": vs.tts_model,
                 "messaging_configured": False,
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
         return {
             "sarvam_configured": bool(s.sarvam_api_key),
             "stt_model": s.stt_model,
+            "prism_model": s.prism_model,
             "llm_model": s.llm_model,
             "tts_model": s.tts_model,
             "messaging_configured": False,
